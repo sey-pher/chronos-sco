@@ -1,0 +1,37 @@
+[
+  {
+    "File": "suppliers.csv",
+    "Source": "https://raw.githubusercontent.com/isc-chlangle/sc-developer-contest-setup/90f15b90705043aab2cd79092db925acc3604a62/dataset/suppliers.csv",
+    "GitBlob": "93d966af7c8d71c8d4df42bc34c5e58691fa027d",
+    "SHA256": "dcda6dc4e0ec31760853ec4651e1a1b28d5cb7ed8fd6bd1bbfe87755a12d7db9",
+    "Bytes": 392
+  },
+  {
+    "File": "purchaseOrders.csv",
+    "Source": "https://raw.githubusercontent.com/isc-chlangle/sc-developer-contest-setup/90f15b90705043aab2cd79092db925acc3604a62/dataset/purchaseOrders.csv",
+    "GitBlob": "eaf37af81d1973c7d2fea912f1f47e30fe01d777",
+    "SHA256": "86835e24850b17af4c3d89dbeb044234d479276cff82198ef716b465b89788a3",
+    "Bytes": 167247
+  },
+  {
+    "File": "purchaseOrderLines.csv",
+    "Source": "https://raw.githubusercontent.com/isc-chlangle/sc-developer-contest-setup/90f15b90705043aab2cd79092db925acc3604a62/dataset/purchaseOrderLines.csv",
+    "GitBlob": "d7a233c668fd0cf76a81432d9d85962874fdf03e",
+    "SHA256": "7a3a2ff748127ff2f2e4744740a2c31e927806a5fd913aa55aa6a8753246de08",
+    "Bytes": 342086
+  },
+  {
+    "File": "supplyShipments.csv",
+    "Source": "https://raw.githubusercontent.com/isc-chlangle/sc-developer-contest-setup/90f15b90705043aab2cd79092db925acc3604a62/dataset/supplyShipments.csv",
+    "GitBlob": "f557bb035b4465f92618fc487125591c80912cdd",
+    "SHA256": "e36b47be75ba9384c4f289753d9b31daa949ffcf823e5a4809be90283b7cdf88",
+    "Bytes": 336372
+  },
+  {
+    "File": "supplyShipmentLines.csv",
+    "Source": "https://raw.githubusercontent.com/isc-chlangle/sc-developer-contest-setup/90f15b90705043aab2cd79092db925acc3604a62/dataset/supplyShipmentLines.csv",
+    "GitBlob": "4c1efd6e2acdba8c23e8e410ecc624737de05351",
+    "SHA256": "74df38c647adc75e397775025e56079981e613de021ce441bb2d8fe25ae28967",
+    "Bytes": 495574
+  }
+]

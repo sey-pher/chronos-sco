@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chronos SCO</title>
+  <script defer src="/api/chronos-sco/v1/desk-scope.js"></script>
+<script src="/api/chronos-sco/v1/panel.js" defer></script>
+  <script src="/api/chronos-sco/v1/call-desk.js" defer></script>
+  <script src="/api/chronos-sco/v1/sam.js" defer></script>
+<link rel="stylesheet" href="/api/chronos-sco/v1/desk.css">
+</head>
+<body data-view="dashboard">
+<a class="skip" href="#workspace">Skip to workspace</a>
+<header class="top">
+  <a class="brand" href="/api/chronos-sco/v1/dashboard"><svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke-width="2.4" aria-hidden="true">
+    <ellipse cx="9" cy="12" rx="6.5" ry="9" transform="rotate(20 9 12)" stroke="#858CDB"/>
+    <ellipse cx="16" cy="12" rx="6.5" ry="9" transform="rotate(20 16 12)" stroke="#C7CCEB"/></svg>Chronos SCO</a>
+  <div class="scope"><span id="site">Supply Chain Orchestrator</span><span id="stamp">Snapshot 2026-12-11</span><span id="demand"></span></div>
+  <span class="readonly">Read only</span>
+</header>
+<nav class="rail" aria-label="Warehouse">
+<a href="/api/chronos-sco/v1/dashboard" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v10H3z M14 3h7v6h-7z M3 17h7v4H3z M14 13h7v8h-7z"/></svg>Today<span id="badge" hidden></span></a>
+<a href="/api/chronos-sco/v1/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M8 4l9 5"/></svg>Lots</a>
+<a href="/api/chronos-sco/v1/rescue.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7h15m-4-4 4 4-4 4 M22 17H7m4-4-4 4 4 4"/></svg>Rescue Desk</a>
+<a href="/api/chronos-sco/v1/resilience.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l9 4v5q0 7-9 11-9-4-9-11V6z M8 12l3 3 5-6"/></svg>Resilience</a>
+<a href="/api/chronos-sco/v1/dispatch.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h14v20l-4-3-3 3-3-3-4 3z M9 7h6 M9 12h6"/></svg>Receipts</a>
+<p>Chronos reads SCO and simulates plans. It never reserves stock or ships an order.</p>
+</nav>
+<main id="workspace" tabindex="-1"><div class="intro"><div><h1 id="today">Today</h1><p>What needs a decision before packing starts, then the numbers behind it.</p></div></div>
+<p id="panel-status" role="status">Reading inventory and business metrics…</p>
+<div class="overview">
+<section class="panel-card attention"><h2>Needs attention</h2>
+  <ul>
+    <li><div><b id="hold-title">Test a supply disruption</b><p id="hold-note">Compare orders before and after a simulated lot hold.</p></div>
+      <a class="primary" href="rescue.html?case=critical">Test in Rescue Desk</a></li>
+    <li id="attention-rh"><div><b id="rh-title">Outdoor humidity</b><p id="rh-note">Checking the latest observation…</p></div><a class="btn" href="#humidity-title">Check humidity</a></li>
+    <li id="attention-vendors"><div><b id="vendor-title">Supplier follow-up</b><p id="vendor-note">Reading overdue orders…</p></div><a class="btn" href="#supplier-title">Review suppliers</a></li>
+  </ul>
+</section>
+<section class="panel-card packing">
+ <h2>Packing status · protect urgent orders</h2><p class="hint">Base plan before any simulated disruption. Changing the priority below affects only the preparation plan.</p>
+ <p id="overview-status" role="status">Checking open orders…</p>
+ <div id="packing-data" hidden>
+  <div class="stats"><div>Open orders<strong id="count"></strong></div><div>Ready to pack<strong id="ready" class="green"></strong></div><div>Blocked<strong id="blocked"></strong></div><div>Urgent protected<strong id="kept" class="green"></strong></div></div>
+  <div class="seg" id="pack-bar" aria-hidden="true"></div><div class="legend"><span class="good" id="key-ready"></span><span class="neutral" id="key-blocked"></span></div>
+ </div>
+ <a href="#sam-title">Inspect preparation plan →</a>
+</section>
+<div id="panel-content" hidden><section class="panel-card" aria-labelledby="detail-title">
+        <h2 id="detail-title">PART004 lots against the 21-day buffer</h2>
+        <p class="hint">Only unexpired lots with stock count toward the buffer KPI.</p><div id="product-bar" class="seg" aria-hidden="true"></div><dl class="panel-breakdown panel-product">
+          <div><dt>Expired</dt><dd id="part-expired"></dd></div>
+          <div><dt>Within buffer</dt><dd id="part-buffer"></dd></div>
+          <div><dt>After cutoff</dt><dd id="part-eligible"></dd></div>
+        </dl>
+        <div id="case-action" hidden><a id="case-open">Find shippable PART004 →</a></div><a id="part-open" hidden href="/api/chronos-sco/v1/">Open PART004 →</a>
+      </section><section class="panel-card" aria-labelledby="risk-title">
+        <h2 id="risk-title">Lots within the shipping buffer</h2>
+        <p class="panel-primary"><strong id="kpi-ratio"></strong><span id="kpi-percent"></span></p>
+        <progress id="risk-bar" max="100" aria-label="Percentage of unexpired in-stock lots within the shipping buffer"></progress>
+        <p class="hint">The denominator counts unexpired lots with stock. Lots expiring on or before the cutoff date are excluded from shipping.</p>
+        <dl class="panel-breakdown">
+          <div><dt>Expired with stock</dt><dd id="tot-expired"></dd></div>
+          <div><dt>Within buffer</dt><dd id="tot-buffer"></dd></div>
+          <div><dt>After cutoff</dt><dd id="tot-eligible"></dd></div>
+          <div><dt>Out of stock</dt><dd id="tot-zero"></dd></div>
+        </dl>
+        <p class="hint" id="panel-source"></p>
+      </section>
+      </div><section class="panel-card" aria-labelledby="supplier-title">
+        <h2 id="supplier-title" tabindex="-1">Supplier delivery performance</h2>
+        <p id="supplier-status" role="status">Reading the SCO supplier KPI…</p>
+        <div id="supplier-content" hidden>
+          <p class="supplier-summary"><strong id="supplier-total"></strong><span id="supplier-percent"></span></p>
+          <p class="hint">Counts orders fully received by their requested date. Open overdue orders are shown separately.</p>
+          <div class="panel-table-wrap">
+            <table class="panel-table">
+              <thead><tr><th scope="col">Supplier</th><th scope="col">On time</th><th scope="col">Open overdue</th><th scope="col">Order detail</th></tr></thead>
+              <tbody id="supplier-rows"></tbody>
+            </table>
+          </div>
+          <p class="hint" id="supplier-source"></p>
+          <details class="panel-order">
+            <summary>Plan supplier calls</summary>
+            <p>Which suppliers cover the most open overdue orders in the time available? Call durations are a synthetic planning scenario.</p>
+            <label for="call-budget">Available minutes</label>
+            <select id="call-budget"><option>10</option><option selected>20</option><option>30</option></select>
+            <button type="button" class="panel-order-button" id="calculate-calls">Compare call options</button>
+            <p role="status" id="call-plan"></p>
+          </details>
+          <p id="order-status" role="status"></p>
+          <section id="supplier-order" class="panel-order" aria-labelledby="order-title" hidden>
+            <h3 id="order-title" tabindex="-1"></h3>
+            <p id="order-dates"></p>
+            <p class="hint"><code id="order-id"></code></p>
+            <ul id="order-lines" class="panel-order-lines"></ul>
+            <p class="hint" id="lot-context"></p>
+          </section>
+        </div>
+      </section>
+      <section class="panel-card" aria-labelledby="humidity-title">
+        <h2 id="humidity-title" tabindex="-1">Outdoor humidity</h2>
+        <p id="humidity-status" role="status">Reading weather status from SCO…</p>
+        <div id="humidity-content" hidden>
+          <p class="panel-primary"><strong id="humidity-reading"></strong><span id="humidity-condition"></span></p>
+          <p id="humidity-observation" class="hint"></p>
+          <p class="hint">Outdoor readings indicate exposure risk. Check conditions inside the warehouse before acting.</p>
+          <div id="humidity-issue" class="panel-order" hidden>
+            <h3>Native SCO issue</h3>
+            <p id="humidity-issue-description"></p>
+            <p><code id="humidity-issue-uid"></code> · <span id="humidity-issue-status"></span></p>
+          </div>
+          <p class="hint"><a id="humidity-source" class="panel-link" rel="noreferrer" target="_blank">NWS source observation</a> · <span id="humidity-kpi"></span></p>
+        </div>
+      </section>
+      <section class="panel-card" aria-labelledby="sam-title">
+        <h2 id="sam-title" tabindex="-1">Preparation plan</h2>
+        <p class="hint">Preview the base plan before any disruption. These priorities never reserve stock. Use Rescue Desk to compare plans after a lot is held.</p>
+        <form id="sam-form" class="sam-controls">
+          <label for="sam-priority">Plan priority</label>
+          <select id="sam-priority" name="priority">
+            <option value="deadline">Requested ship date</option>
+            <option value="arrival">Order arrival</option>
+            <option value="protected" selected>Protect urgent orders</option>
+          </select>
+          <button class="chronos-primary panel-open" type="submit">Load preparation plan</button>
+        </form>
+        <p id="sam-status" role="status"></p>
+        <div id="sam-content" hidden>
+          <dl class="panel-breakdown">
+            <div><dt>Open orders</dt><dd id="sam-orders"></dd></div>
+            <div><dt>Ready to pack</dt><dd id="sam-ready"></dd></div>
+            <div><dt>Blocked</dt><dd id="sam-blocked"></dd></div>
+            <div><dt>Past-due orders ready</dt><dd id="sam-overdue-ready"></dd></div>
+          </dl>
+          <p id="sam-source" class="hint"></p>
+          <section id="sam-protected" class="sam-evidence" aria-labelledby="sam-protected-title" hidden>
+            <h3 id="sam-protected-title">Urgent orders protected</h3>
+            <p id="sam-protection"></p>
+            <table class="sam-comparison" aria-label="Preparation priorities compared on the same inventory">
+              <thead><tr><th scope="col">Metric</th><th scope="col">Ship date</th><th scope="col">Protect urgent orders</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Orders ready</th><td id="sam-deadline-ready"></td><td id="sam-protected-ready"></td></tr>
+                <tr><th scope="row">Baskets ready</th><td id="sam-deadline-baskets"></td><td id="sam-protected-baskets"></td></tr>
+              </tbody>
+            </table>
+            <details class="panel-order">
+              <summary id="sam-change-summary">Orders that changed</summary>
+              <h4>Newly ready</h4>
+              <ul id="sam-added" class="panel-order-lines"></ul>
+              <h4>Deferred</h4>
+              <ul id="sam-deferred" class="panel-order-lines"></ul>
+            </details>
+          </section>
+          <details id="sam-order" class="panel-order">
+            <summary id="sam-customer"></summary>
+            <p id="sam-due" class="hint"></p>
+            <ul id="sam-components" class="panel-order-lines"></ul>
+            <section id="sam-inbound" class="sam-evidence" aria-labelledby="sam-inbound-title" hidden>
+              <h3 id="sam-inbound-title">Shipment evidence</h3>
+              <p id="sam-inbound-summary"></p>
+              <dl class="sam-milestones">
+                <div><dt>Shipped</dt><dd id="sam-shipped"></dd></div>
+                <div><dt>Estimated delivery</dt><dd id="sam-eta"></dd></div>
+                <div><dt>Delivery in snapshot</dt><dd id="sam-delivered"></dd></div>
+              </dl>
+              <p id="sam-inbound-effect"></p>
+              <details>
+                <summary>Shipment record</summary>
+                <p class="hint">CrunchCo snapshot · <code>supplyShipments.csv</code> · Shipment <code id="sam-shipment-id"></code></p>
+              </details>
+            </section>
+            <section id="sam-scenario" class="sam-evidence" aria-labelledby="sam-scenario-title" hidden>
+              <h3 id="sam-scenario-title">What if more stock were available?</h3>
+              <button id="sam-scenario-toggle" class="panel-order-button" type="button"
+                aria-controls="sam-scenario-results" aria-expanded="false"></button>
+              <div id="sam-scenario-results" hidden>
+                <p id="sam-assumption" class="hint"></p>
+                <table class="sam-comparison" aria-label="Base plan compared with the stock simulation">
+                  <thead><tr><td></td><th scope="col">Base plan</th><th scope="col">Simulation</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">Orders ready</th><td id="sam-base-ready"></td><td id="sam-simulated-ready"></td></tr>
+                    <tr><th scope="row" id="sam-compare-customer"></th><td>Blocked</td><td id="sam-simulated-focus"></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </details>
+        </div>
+      </section>
+      </div>
+<div class="more" aria-label="Planning tools" role="group">
+  <a href="rescue.html">Try Rescue Desk</a>
+  <a href="resilience.html">Open Resilience Engine</a>
+  <a href="dispatch.html">Compare a receipt with RushProof</a>
+</div>
+<p class="hint" id="snapshot"></p></main>
+<script defer src="/api/chronos-sco/v1/sco-assistant.js"></script>
+<script defer src="/api/chronos-sco/v1/desk-language.js"></script>
+<script defer src="/api/chronos-sco/v1/desk-ui.js"></script>
+</body>
+</html>

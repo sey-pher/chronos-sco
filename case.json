@@ -1,0 +1,86 @@
+{
+  "oracle": {
+    "source_commit": "90f15b90705043aab2cd79092db925acc3604a62",
+    "snapshot": "2026-12-11",
+    "exclude_through": "2027-01-01",
+    "item": "PART004",
+    "location": "LOC-WARE-001",
+    "rows": [
+      {
+        "lot": "dfed08d5-0030-47df-8786-98d6baad9e6b",
+        "qty": 320,
+        "unit": "Each",
+        "expiry": "2026-11-30 13:01:00"
+      },
+      {
+        "lot": "79a7fc07-8c2b-4077-966e-62aa595adb0b",
+        "qty": 30,
+        "unit": "Each",
+        "expiry": "2026-12-15 12:27:00"
+      },
+      {
+        "lot": "aaa39af4-e716-4e5a-a25f-afe48f412ea7",
+        "qty": 30,
+        "unit": "Each",
+        "expiry": "2026-12-20 11:49:00"
+      },
+      {
+        "lot": "efcbef4a-6fc6-46fc-babc-2ad17dda4c44",
+        "qty": 30,
+        "unit": "Each",
+        "expiry": "2026-12-24 06:56:00"
+      },
+      {
+        "lot": "d205327a-20e4-4eb7-a7a7-1fb601614e7a",
+        "qty": 70,
+        "unit": "Each",
+        "expiry": "2027-01-01 11:05:00"
+      },
+      {
+        "lot": "7c6c1fec-05e8-4c04-864c-c1be8d6d942e",
+        "qty": 93,
+        "unit": "Each",
+        "expiry": "2027-01-04 16:46:00"
+      },
+      {
+        "lot": "258f96f8-0007-4008-9ec4-00623a2778ea",
+        "qty": 50,
+        "unit": "Each",
+        "expiry": "2027-01-14 13:52:00"
+      },
+      {
+        "lot": "2ab86b85-ed69-4148-91e5-8062711331f0",
+        "qty": 60,
+        "unit": "Each",
+        "expiry": "2027-01-24 13:49:00"
+      },
+      {
+        "lot": "dc6f93ce-da61-45e7-badb-731c83143546",
+        "qty": 30,
+        "unit": "Each",
+        "expiry": "2027-01-27 09:15:00"
+      }
+    ],
+    "stock_rows_total": 120,
+    "expected": {
+      "lot": "7c6c1fec-05e8-4c04-864c-c1be8d6d942e",
+      "qty": 93,
+      "unit": "Each",
+      "expiry": "2027-01-04 16:46:00"
+    }
+  },
+  "manifest": {
+    "productInventory.csv": {
+      "git_blob": "b462302486aff5da255af492d9bc3491abeff433",
+      "url": "https://github.com/isc-chlangle/sc-developer-contest-setup/blob/90f15b90705043aab2cd79092db925acc3604a62/dataset/productInventory.csv"
+    },
+    "products.csv": {
+      "git_blob": "c6b82ae7bc4e8f802936f0810c648788bb4dc5ca",
+      "url": "https://github.com/isc-chlangle/sc-developer-contest-setup/blob/90f15b90705043aab2cd79092db925acc3604a62/dataset/products.csv"
+    },
+    "locations.csv": {
+      "git_blob": "be15505e6ac431eb06b1dc29a839f18e5cb3d5a4",
+      "url": "https://github.com/isc-chlangle/sc-developer-contest-setup/blob/90f15b90705043aab2cd79092db925acc3604a62/dataset/locations.csv"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "ChronosExpiryRisk",
+  "label": "Lots within the shipping buffer",
+  "description": "Share of in-stock, unexpired CrunchCo lots within the inclusive 21-day shipping buffer at the 2026-12-11 UTC snapshot.",
+  "type": "DeepSee",
+  "baseObject": "ProductInventory",
+  "status": "Active",
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "ChronosExpiryLots",
+    "kpiMeasure": "LotCount",
+    "valueType": "percentage",
+    "baseConditions": ["[Population].[H1].[Population].&[LiveStock]"],
+    "kpiConditions": ["[ExpiryStatus].[H1].[Status].&[WithinBuffer]"],
+    "kpiDimensions": [
+      { "name": "product", "label": "Product", "cubeDimension": "[Product].[H1].[SKU]" }
+    ]
+  }
+}

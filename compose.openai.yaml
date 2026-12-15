@@ -1,0 +1,14 @@
+# Explicit clean-install opt-in. Only SCO can read these two files.
+services:
+  sco:
+    networks: [default, provider]
+    secrets:
+      - chronos_openai_config
+      - chronos_openai_key
+secrets:
+  chronos_openai_config:
+    file: /etc/chronos-sco/chronos_openai_config
+  chronos_openai_key:
+    file: /etc/chronos-sco/chronos_openai_key
+networks:
+  provider: {}

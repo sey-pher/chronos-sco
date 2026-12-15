@@ -1,0 +1,13 @@
+{
+  "enabled": false,
+  "model": "gpt-6.1-terra",
+  "calls_per_minute": 2,
+  "calls_per_day": 4,
+  "calls_total": 4,
+  "max_input_tokens": 4096,
+  "max_output_tokens": 128,
+  "tokens_total": 16896,
+  "budget_micro_usd": 50000,
+  "input_micro_usd_per_million": 1000000,
+  "output_micro_usd_per_million": 5000000
+}

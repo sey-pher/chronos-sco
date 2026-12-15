@@ -1,0 +1,20 @@
+{
+  "name": "ChronosSupplierOnTime",
+  "label": "Purchase orders completed on time",
+  "description": "Share of completed purchase orders fully received on or before their requested delivery date at the 2026-12-11 CrunchCo snapshot.",
+  "type": "DeepSee",
+  "baseObject": "PurchaseOrder",
+  "status": "Active",
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "ChronosSupplierOrders",
+    "kpiMeasure": "OrderCount",
+    "valueType": "percentage",
+    "baseConditions": ["[Population].[H1].[Population].&[Completed]"],
+    "kpiConditions": ["[DeliveryState].[H1].[State].&[OnTime]"],
+    "kpiDimensions": [
+      { "name": "supplier", "label": "Supplier", "cubeDimension": "[Supplier].[H1].[SupplierId]" }
+    ]
+  }
+}

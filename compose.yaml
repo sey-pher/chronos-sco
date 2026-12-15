@@ -1,0 +1,37 @@
+name: chronos-sco-resilience
+services:
+  sco:
+    image: containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3@sha256:b3f81d4a530251b9ed937125599b5f9c1fbde8f9b965b1a9f2098ec1febf6197
+    hostname: sco
+    restart: 'no'
+    mem_limit: 4g
+    cpus: 2
+    environment:
+      ISC_DATA_DIRECTORY: /external/dur
+    volumes:
+      - ./runtime/iris-data:/external
+      - ./web:/chronos-web:ro
+      - ./native:/chronos-native:ro
+      - ./sam:/chronos-sam:ro
+  webgateway:
+    image: containers.intersystems.com/intersystems/webgateway:2026.1@sha256:dfae0e9a61f8d6a5980fd80c8c17c3aa28dd80ed061cacb912ea5c771a2e9243
+    init: true
+    restart: 'no'
+    mem_limit: 512m
+    cpus: 1
+    depends_on:
+      - sco
+    networks: [default, entry]
+    ports:
+      - "127.0.0.1:53181:80"
+    environment:
+      ISC_DATA_DIRECTORY: /webgateway-shared/durable
+      ISC_CSP_CONF_FILE: /webgateway-shared/CSP.conf
+      ISC_CSP_INI_FILE: /webgateway-shared/CSP.ini
+    volumes:
+      - ./runtime/webgateway:/webgateway-shared
+      - ./webgateway/chronos-auth.conf:/etc/apache2/conf-enabled/chronos-auth.conf:ro
+networks:
+  default:
+    internal: true
+  entry: {}

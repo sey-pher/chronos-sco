@@ -1,0 +1,13 @@
+{
+  "title": "Sam's Monday supplier desk",
+  "version": 1,
+  "provenance": "Original synthetic planning assumptions created for Chronos. Durations are illustrative minutes for a single follow-up, not measurements or promises by the named suppliers.",
+  "minutesBySupplier": {
+    "North Pole Confections": 7,
+    "Golden Oven Bakery": 12,
+    "Cocoa Ridge Chocolatiers": 9,
+    "Harvest Hollow Nut Co.": 14,
+    "Prairie Crunch Snacks": 6,
+    "Ribbon & Box Packaging": 5
+  }
+}

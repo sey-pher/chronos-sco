@@ -1,0 +1,64 @@
+.sco-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 15px max(24px, calc((100% - 1080px) / 2));
+  border-bottom: 1px solid var(--line);
+  background: #1d1611;
+}
+.sco-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: .11em;
+  white-space: nowrap;
+}
+.sco-brand .chronos-mark {
+  display: block;
+  flex: 0 0 40px;
+  height: 40px;
+  margin: 0;
+  transform: scale(.7);
+  transform-origin: center left;
+}
+.sco-main { max-width: 1128px; margin: auto; padding: 40px 24px; }
+.sco-intro h1 {
+  font-size: clamp(2rem, 5vw, 4rem);
+  line-height: 1.08;
+  letter-spacing: -.03em;
+  margin: 0;
+}
+.sco-intro p { color: var(--muted); margin-bottom: 24px; }
+.sco-workflow {
+  padding: 0;
+  margin: 0 0 24px;
+  display: flex;
+  list-style: none;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.sco-workflow li { padding: 6px 0; color: #ffe0b0; }
+.sco-workflow li + li::before { content: "→"; margin-right: 14px; color: var(--gold); }
+.sco-grid { display: grid; grid-template-columns: minmax(270px, 3fr) minmax(0, 5fr); gap: 22px; align-items: start; }
+.sco-grid form { display: flex; flex-direction: column; gap: 9px; }
+.sco-grid form button { margin-top: 8px; }
+.sco-grid form h2 { margin-bottom: 4px; }
+.sco-grid .sco-result { margin: 0; }
+.sco-result [role="status"] { min-height: 1.5em; }
+.sco-lot {
+  border: 1px solid #ad7840;
+  background: linear-gradient(120deg, #563518, #231a12);
+  border-radius: 12px;
+  padding: 18px;
+  margin: 16px 0;
+}
+.sco-lot strong { color: #ffe1ae; font-size: 2rem; }
+.sco-uid { display: grid; gap: 3px; }
+.sco-uid code { font-size: .88rem; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .sco-header { padding: 10px 16px; }
+  .sco-brand { font-size: .78rem; }
+  .sco-main { padding: 28px 16px; }
+  .sco-grid { grid-template-columns: 1fr; }
+}

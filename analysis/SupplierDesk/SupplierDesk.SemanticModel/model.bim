@@ -1,0 +1,93 @@
+{
+  "name": "SupplierDesk",
+  "compatibilityLevel": 1550,
+  "model": {
+    "culture": "en-US",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "expressions": [
+      {
+        "name": "ScoOrigin",
+        "kind": "m",
+        "expression": "\"http://127.0.0.1:53181\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      },
+      {
+        "name": "SnapshotFile",
+        "kind": "m",
+        "expression": "\"\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=false]"
+      }
+    ],
+    "tables": [
+      {
+        "name": "Suppliers",
+        "columns": [
+          {
+            "name": "Supplier",
+            "dataType": "string",
+            "sourceColumn": "Supplier",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Completed",
+            "dataType": "int64",
+            "sourceColumn": "Completed",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "On time",
+            "dataType": "int64",
+            "sourceColumn": "On time",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Open overdue",
+            "dataType": "int64",
+            "sourceColumn": "Open overdue",
+            "summarizeBy": "none"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Overdue orders",
+            "expression": "SUM(Suppliers[Open overdue])",
+            "formatString": "0"
+          },
+          {
+            "name": "On-time orders",
+            "expression": "SUM(Suppliers[On time])",
+            "formatString": "0"
+          },
+          {
+            "name": "Completed orders",
+            "expression": "SUM(Suppliers[Completed])",
+            "formatString": "0"
+          },
+          {
+            "name": "On-time share",
+            "expression": "DIVIDE([On-time orders], [Completed orders])",
+            "formatString": "0.00%"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Suppliers",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Raw = if SnapshotFile <> \"\" then Json.Document(File.Contents(SnapshotFile))",
+                "          else Json.Document(Web.Contents(ScoOrigin, [RelativePath=\"api/chronos-sco/v1/supplier-performance\"])),",
+                "    Records = Table.FromRecords(Raw[suppliers]),",
+                "    Selected = Table.SelectColumns(Records, {\"name\",\"completed\",\"onTime\",\"overdue\"}),",
+                "    Renamed = Table.RenameColumns(Selected, {{\"name\",\"Supplier\"},{\"completed\",\"Completed\"},{\"onTime\",\"On time\"},{\"overdue\",\"Open overdue\"}}),",
+                "    Typed = Table.TransformColumnTypes(Renamed, {{\"Supplier\",type text},{\"Completed\",Int64.Type},{\"On time\",Int64.Type},{\"Open overdue\",Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

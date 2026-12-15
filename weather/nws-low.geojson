@@ -1,0 +1,111 @@
+{
+  "id": "https://api.weather.gov/stations/KMDT/observations/2026-11-26T11:45:00+00:00",
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -76.77,
+      40.2
+    ]
+  },
+  "properties": {
+    "@id": "https://api.weather.gov/stations/KMDT/observations/2026-11-26T11:45:00+00:00",
+    "@type": "wx:ObservationStation",
+    "elevation": {
+      "unitCode": "wmoUnit:m",
+      "value": 94
+    },
+    "station": "https://api.weather.gov/stations/KMDT",
+    "stationId": "KMDT",
+    "stationName": "Harrisburg, Harrisburg International Airport",
+    "timestamp": "2026-11-26T12:45:00+01:00",
+    "rawMessage": "",
+    "textDescription": "Light Rain",
+    "icon": "https://api.weather.gov/icons/land/night/rain?size=medium",
+    "presentWeather": [
+      {
+        "intensity": "light",
+        "modifier": null,
+        "weather": "rain",
+        "rawString": "-RA"
+      }
+    ],
+    "temperature": {
+      "unitCode": "wmoUnit:degC",
+      "value": 5,
+      "qualityControl": "V"
+    },
+    "dewpoint": {
+      "unitCode": "wmoUnit:degC",
+      "value": 1,
+      "qualityControl": "V"
+    },
+    "windDirection": {
+      "unitCode": "wmoUnit:degree_(angle)",
+      "value": 80,
+      "qualityControl": "V"
+    },
+    "windSpeed": {
+      "unitCode": "wmoUnit:km_h-1",
+      "value": 20.376,
+      "qualityControl": "V"
+    },
+    "windGust": {
+      "unitCode": "wmoUnit:km_h-1",
+      "value": 31.5,
+      "qualityControl": "S"
+    },
+    "barometricPressure": {
+      "unitCode": "wmoUnit:Pa",
+      "value": 102539.85,
+      "qualityControl": "V"
+    },
+    "seaLevelPressure": {
+      "unitCode": "wmoUnit:Pa",
+      "value": null,
+      "qualityControl": "Z"
+    },
+    "visibility": {
+      "unitCode": "wmoUnit:m",
+      "value": 16093.44,
+      "qualityControl": "C"
+    },
+    "maxTemperatureLast24Hours": {
+      "unitCode": "wmoUnit:degC",
+      "value": null
+    },
+    "minTemperatureLast24Hours": {
+      "unitCode": "wmoUnit:degC",
+      "value": null
+    },
+    "precipitationLast3Hours": {
+      "unitCode": "wmoUnit:mm",
+      "value": null,
+      "qualityControl": "Z"
+    },
+    "relativeHumidity": {
+      "unitCode": "wmoUnit:percent",
+      "value": 75.347181209711,
+      "qualityControl": "V"
+    },
+    "windChill": {
+      "unitCode": "wmoUnit:degC",
+      "value": 1.0381185064044445,
+      "qualityControl": "V"
+    },
+    "heatIndex": {
+      "unitCode": "wmoUnit:degC",
+      "value": null,
+      "qualityControl": "V"
+    },
+    "cloudLayers": [
+      {
+        "base": {
+          "unitCode": "wmoUnit:m",
+          "value": 640.08
+        },
+        "amount": "OVC"
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chronos SCO | Rescue desk</title>
+<link rel="stylesheet" href="/api/chronos-sco/v1/desk.css">
+<link rel="stylesheet" href="rescue.css">
+<body data-view="rescue">
+<a class="skip" href="#workspace">Skip to workspace</a>
+<header class="top">
+  <a class="brand" href="/api/chronos-sco/v1/dashboard"><svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke-width="2.4" aria-hidden="true">
+    <ellipse cx="9" cy="12" rx="6.5" ry="9" transform="rotate(20 9 12)" stroke="#858CDB"/>
+    <ellipse cx="16" cy="12" rx="6.5" ry="9" transform="rotate(20 16 12)" stroke="#C7CCEB"/></svg>Chronos SCO</a>
+  <div class="scope"><span id="site">Supply Chain Orchestrator</span><span id="stamp">Snapshot 2026-12-11</span><span id="demand"></span></div>
+  <span class="readonly">Read only</span>
+</header>
+<nav class="rail" aria-label="Warehouse">
+<a href="/api/chronos-sco/v1/dashboard"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v10H3z M14 3h7v6h-7z M3 17h7v4H3z M14 13h7v8h-7z"/></svg>Today</a>
+<a href="/api/chronos-sco/v1/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M8 4l9 5"/></svg>Lots</a>
+<a href="/api/chronos-sco/v1/rescue.html" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7h15m-4-4 4 4-4 4 M22 17H7m4-4-4 4 4 4"/></svg>Rescue Desk</a>
+<a href="/api/chronos-sco/v1/resilience.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l9 4v5q0 7-9 11-9-4-9-11V6z M8 12l3 3 5-6"/></svg>Resilience</a>
+<a href="/api/chronos-sco/v1/dispatch.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h14v20l-4-3-3 3-3-3-4 3z M9 7h6 M9 12h6"/></svg>Receipts</a>
+</nav>
+<main id="workspace" tabindex="-1"><div class="intro"><div><h1 id="rescue-heading">Rescue Desk</h1><p>Compare packing plans if a lot becomes unavailable.</p></div></div><form id="form" class="panel-card" method="get" action="rescue.html"><div class="scenario"><label for="case">What do you want to set aside?</label>
+<select id="case" name="case"><option value="no-impact">A lot with a substitute</option><option value="critical" selected>One critical PART001 lot</option><option value="severe">Every PART001 lot (stress test)</option></select></div>
+<button id="run" type="submit">Try alternative</button>
+<p class="status" id="no-writes">Simulation with SCO stock and fixed rules. Plans are calculated without AI. Preview only. No reservations or dispatch.</p></form>
+<p id="status" role="status">Choose an example and try an alternative.</p>
+<noscript>Enable JavaScript to calculate and display the selected alternative.</noscript>
+<article id="result" hidden>
+<section class="verdict">
+  <h2><span id="decision"></span><span id="selected"></span></h2>
+  <p id="tradeoff"></p>
+  <div class="stats">
+    <div>Orders ready<strong id="after"></strong></div>
+    <div>Urgent orders ready<strong id="urgent"></strong></div>
+    <div>Deferred from base<strong id="lost"></strong><a id="to-changes" href="#changes-title">See orders</a></div>
+    <div>Overallocated units<strong id="over"></strong></div>
+  </div>
+  <p class="hint"><span id="stock"></span> · Before hold <b id="before"></b> · Newly ready <b id="gained"></b></p>
+  <p id="reason"></p>
+</section>
+<fieldset class="panel-card compare"><legend class="sr">Inspect a tested plan</legend>
+  <h2>Tested plans</h2>
+  <p id="map-note" class="hint"></p>
+  <div id="keys" class="legend" hidden><span class="good">Ready</span><span class="warn">Deferred</span><span class="danger">Urgent at risk</span><span class="neutral">Not ready</span></div>
+  <div class="choice table-head" aria-hidden="true"><span>Plan</span><span id="groups"></span><span>Ready</span><span>Urgent</span><span>Deferred</span><span>Excess</span></div>
+  <div id="choices" class="choices"></div>
+  <details id="matrix-details" hidden><summary>Inspect order IDs and status in every plan</summary><div class="scroll"><table id="matrix"></table></div></details>
+</fieldset>
+<div class="details-grid">
+  <section class="panel-card rationale"><h2>Why this result?</h2><ul id="why"></ul></section>
+  <details class="panel-card" open id="affected"><summary id="changes-title" tabindex="0">Orders affected</summary><div id="changes"></div><button id="ask-orders" type="button" disabled>Loading chat…</button></details>
+</div></article></main><script defer src="/api/chronos-sco/v1/desk-scope.js"></script>
+<script src="/api/chronos-sco/v1/rescue.js" defer></script><script defer src="/api/chronos-sco/v1/call-desk.js"></script>
+<script defer src="/api/chronos-sco/v1/sco-assistant.js"></script>
+<script defer src="/api/chronos-sco/v1/desk-language.js"></script>
+<script defer src="/api/chronos-sco/v1/desk-ui.js"></script>
+</body></html>

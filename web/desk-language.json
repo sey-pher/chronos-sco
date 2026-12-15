@@ -1,0 +1,416 @@
+{
+  "version": 1,
+  "scopeSymbols": ["NEG", "NONE", "NO", "ONLY", "MORE", "LESS", "THAN", "AT", "LEAST", "MOST", "EXACT", "ALL", "ANY", "SOME", "EXCEPT", "BUT", "AND", "FIRST", "LAST", "OF", "AS", "BEFORE", "SAME", "CHANGE", "ADD", "REMOVE", "REPLACE", "URGENT", "ORDER", "ORIGINAL", "LIST", "COUNT", "DEMAND", "ZERO", "POSITIVE", "IF", "FOLLOW", "IS", "COVER", "SELECTED", "RECOMMENDED", "PLAN", "QUESTION", "BREAK"],
+  "contexts": [
+    "none",
+    "calls",
+    "suppliers",
+    "order",
+    "dashboard",
+    "lot",
+    "humidity",
+    "resilience",
+    "rescue",
+    "receipt"
+  ],
+  "options": {
+    "call_10": {
+      "topic": "calls",
+      "question": "Who should I call in 10 minutes?",
+      "contexts": [],
+      "allowed": [
+        "minutes_10",
+        "outreach"
+      ],
+      "requires": [
+        [
+          "outreach"
+        ],
+        [
+          "minutes_10"
+        ]
+      ]
+    },
+    "budget_10": {
+      "topic": "calls",
+      "question": "Who should I call in 10 minutes?",
+      "contexts": [
+        "calls"
+      ],
+      "allowed": [
+        "minutes_10"
+      ],
+      "requires": [
+        [
+          "minutes_10"
+        ]
+      ]
+    },
+    "call_20": {
+      "topic": "calls",
+      "question": "Who should I call in 20 minutes?",
+      "contexts": [],
+      "allowed": [
+        "minutes_20",
+        "outreach"
+      ],
+      "requires": [
+        [
+          "outreach"
+        ],
+        [
+          "minutes_20"
+        ]
+      ]
+    },
+    "budget_20": {
+      "topic": "calls",
+      "question": "Who should I call in 20 minutes?",
+      "contexts": [
+        "calls"
+      ],
+      "allowed": [
+        "minutes_20"
+      ],
+      "requires": [
+        [
+          "minutes_20"
+        ]
+      ]
+    },
+    "call_30": {
+      "topic": "calls",
+      "question": "Who should I call in 30 minutes?",
+      "contexts": [],
+      "allowed": [
+        "minutes_30",
+        "outreach"
+      ],
+      "requires": [
+        [
+          "outreach"
+        ],
+        [
+          "minutes_30"
+        ]
+      ]
+    },
+    "budget_30": {
+      "topic": "calls",
+      "question": "Who should I call in 30 minutes?",
+      "contexts": [
+        "calls"
+      ],
+      "allowed": [
+        "minutes_30"
+      ],
+      "requires": [
+        [
+          "minutes_30"
+        ]
+      ]
+    },
+    "supplier_prairie": {
+      "topic": "suppliers",
+      "question": "How is Prairie doing?",
+      "contexts": [],
+      "allowed": [
+        "prairie",
+        "punctuality"
+      ],
+      "requires": [
+        [
+          "prairie"
+        ],
+        [
+          "punctuality"
+        ]
+      ]
+    },
+    "prairie_order": {
+      "topic": "order",
+      "question": "What happened to Prairie’s purchase order?",
+      "contexts": [],
+      "allowed": [
+        "delivery_history",
+        "prairie"
+      ],
+      "requires": [
+        [
+          "prairie"
+        ],
+        [
+          "delivery_history"
+        ]
+      ]
+    },
+    "lot_part004": {
+      "topic": "lot",
+      "question": "Which PART004 lot ships first?",
+      "contexts": [],
+      "allowed": [
+        "part004",
+        "stock_rotation"
+      ],
+      "requires": [
+        [
+          "part004"
+        ],
+        [
+          "stock_rotation"
+        ]
+      ]
+    },
+    "humidity_reading": {
+      "topic": "humidity",
+      "question": "What is the humidity reading?",
+      "contexts": [],
+      "allowed": [
+        "air_moisture"
+      ],
+      "requires": [
+        [
+          "air_moisture"
+        ]
+      ]
+    },
+    "expiry_overview": {
+      "topic": "dashboard",
+      "question": "How many lots are inside the expiry buffer?",
+      "contexts": [],
+      "allowed": [
+        "expiry_risk"
+      ],
+      "requires": [
+        [
+          "expiry_risk"
+        ]
+      ]
+    },
+    "stable_orders": {
+      "topic": "resilience",
+      "question": "How many orders stay ready across scenarios?",
+      "contexts": [],
+      "allowed": [
+        "protection",
+        "ready_count",
+        "stress_readiness"
+      ],
+      "requires": [
+        [
+          "stress_readiness",
+          "ready_count"
+        ]
+      ]
+    },
+    "rescue_overview": {
+      "topic": "rescue",
+      "question": "How many orders can we rescue?",
+      "contexts": [],
+      "allowed": [
+        "protection",
+        "ready_count"
+      ],
+      "requires": [
+        [
+          "ready_count"
+        ]
+      ]
+    },
+    "rescue_critical": {
+      "topic": "rescue",
+      "question": "What if the critical lot is held?",
+      "contexts": [],
+      "allowed": [
+        "critical_hold",
+        "protection",
+        "ready_count"
+      ],
+      "requires": [
+        [
+          "critical_hold"
+        ]
+      ]
+    },
+    "rescue_severe": {
+      "topic": "rescue",
+      "question": "What if the shortage is severe?",
+      "contexts": [],
+      "allowed": [
+        "protection",
+        "ready_count",
+        "severe_hold"
+      ],
+      "requires": [
+        [
+          "severe_hold"
+        ]
+      ]
+    },
+    "rescue_substitute": {
+      "topic": "rescue",
+      "question": "What if we hold a lot with a substitute?",
+      "contexts": [],
+      "allowed": [
+        "protection",
+        "ready_count",
+        "substitute_hold"
+      ],
+      "requires": [
+        [
+          "substitute_hold"
+        ]
+      ]
+    },
+    "receipt_strict": {
+      "topic": "receipt",
+      "question": "Compare the strict dispatch receipt with RushProof.",
+      "contexts": [],
+      "allowed": [
+        "comparison",
+        "hard_cutoff"
+      ],
+      "requires": [
+        [
+          "comparison"
+        ],
+        [
+          "hard_cutoff"
+        ]
+      ]
+    },
+    "follow_strict": {
+      "topic": "receipt",
+      "question": "Compare the strict dispatch receipt with RushProof.",
+      "contexts": [
+        "receipt"
+      ],
+      "allowed": [
+        "hard_cutoff"
+      ],
+      "requires": [
+        [
+          "hard_cutoff"
+        ]
+      ]
+    },
+    "receipt_inclusive": {
+      "topic": "receipt",
+      "question": "Compare the inclusive dispatch receipt with RushProof.",
+      "contexts": [],
+      "allowed": [
+        "boundary_allowed",
+        "comparison"
+      ],
+      "requires": [
+        [
+          "comparison"
+        ],
+        [
+          "boundary_allowed"
+        ]
+      ]
+    },
+    "follow_inclusive": {
+      "topic": "receipt",
+      "question": "Compare the inclusive dispatch receipt with RushProof.",
+      "contexts": [
+        "receipt"
+      ],
+      "allowed": [
+        "boundary_allowed"
+      ],
+      "requires": [
+        [
+          "boundary_allowed"
+        ]
+      ]
+    },
+    "explain_previous": {
+      "topic": "context",
+      "question": "Why?",
+      "contexts": [
+        "calls",
+        "suppliers",
+        "order",
+        "dashboard",
+        "lot",
+        "humidity",
+        "resilience",
+        "rescue",
+        "receipt"
+      ],
+      "allowed": [
+        "reason"
+      ],
+      "requires": [
+        [
+          "reason"
+        ]
+      ]
+    },
+    "second_lot": {
+      "topic": "lot",
+      "question": "And why not the other lot?",
+      "contexts": [
+        "lot"
+      ],
+      "allowed": [
+        "runner_up"
+      ],
+      "requires": [
+        [
+          "runner_up"
+        ]
+      ]
+    },
+    "severe_coverage_summary": {
+      "topic": "rescue",
+      "scope": "severe_rescue",
+      "question": "What if the shortage is severe?",
+      "contexts": [],
+      "allowed": [
+        "coverage_focus",
+        "impact",
+        "list_focus",
+        "severe_hold"
+      ],
+      "requires": [
+        [
+          "severe_hold"
+        ],
+        [
+          "impact"
+        ],
+        [
+          "coverage_focus",
+          "list_focus"
+        ]
+      ]
+    },
+    "severe_affected_orders": {
+      "topic": "rescue",
+      "scope": "severe_rescue",
+      "question": "Which orders change under the severe shortage?",
+      "contexts": [],
+      "allowed": [
+        "coverage_focus",
+        "impact",
+        "list_focus",
+        "severe_hold"
+      ],
+      "requires": [
+        [
+          "severe_hold"
+        ],
+        [
+          "impact"
+        ],
+        [
+          "coverage_focus",
+          "list_focus"
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resilience Engine · Chronos SCO</title>
+<script defer src="/api/chronos-sco/v1/desk-scope.js"></script>
+<script src="resilience.js" defer></script>
+<link rel="stylesheet" href="/api/chronos-sco/v1/desk.css">
+</head>
+<body data-view="resilience">
+<a class="skip" href="#workspace">Skip to workspace</a>
+<header class="top">
+  <a class="brand" href="/api/chronos-sco/v1/dashboard"><svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke-width="2.4" aria-hidden="true">
+    <ellipse cx="9" cy="12" rx="6.5" ry="9" transform="rotate(20 9 12)" stroke="#858CDB"/>
+    <ellipse cx="16" cy="12" rx="6.5" ry="9" transform="rotate(20 16 12)" stroke="#C7CCEB"/></svg>Chronos SCO</a>
+  <div class="scope"><span id="site">Supply Chain Orchestrator</span><span id="stamp">Snapshot 2026-12-11</span><span id="demand"></span></div>
+  <span class="readonly">Read only</span>
+</header>
+<nav class="rail" aria-label="Warehouse">
+<a href="/api/chronos-sco/v1/dashboard"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v10H3z M14 3h7v6h-7z M3 17h7v4H3z M14 13h7v8h-7z"/></svg>Today</a>
+<a href="/api/chronos-sco/v1/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M8 4l9 5"/></svg>Lots</a>
+<a href="/api/chronos-sco/v1/rescue.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7h15m-4-4 4 4-4 4 M22 17H7m4-4-4 4 4 4"/></svg>Rescue Desk</a>
+<a href="/api/chronos-sco/v1/resilience.html" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l9 4v5q0 7-9 11-9-4-9-11V6z M8 12l3 3 5-6"/></svg>Resilience</a>
+<a href="/api/chronos-sco/v1/dispatch.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h14v20l-4-3-3 3-3-3-4 3z M9 7h6 M9 12h6"/></svg>Receipts</a>
+<p>Chronos reads SCO and simulates plans. It never reserves stock or ships an order.</p>
+</nav>
+<main id="workspace" tabindex="-1"><div class="intro"><div><h1>Resilience Engine</h1>
+<p>Which orders can we protect before we know how the disruption will unfold?</p></div><span class="tag">Simulation · fixed priorities</span></div>
+<p id="status" role="status">Reading warehouse inventory and evaluating fixed packing priorities…</p>
+<article id="result" hidden>
+<section class="panel-card" aria-labelledby="decision"><h2 id="decision">Packing decision</h2>
+<p id="recommendation"></p><div class="metrics">
+<div><strong id="stable"></strong><span>Same orders across all eight design cases</span></div>
+<div><strong id="urgent"></strong><span>Protected urgent IDs retained</span></div>
+<div><strong id="cost"></strong><span>Orders given up in the nominal case</span></div>
+</div><p id="delta"></p><a id="download" download="chronos-packing-priority.csv">Download packing priority (CSV)</a></section>
+<section class="panel-card"><h2>Reveal a disruption</h2>
+<label for="world">Scenario</label> <select id="world"></select>
+<p id="world-description"></p>
+<div class="scroll"><table><caption>One fixed priority list per strategy</caption><thead><tr><th scope="col">Policy</th><th scope="col">Ready in this case</th><th scope="col">Urgent IDs in this case</th><th scope="col">Same IDs across 8</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="reserved-result"></p></section>
+<details class="panel-card"><summary>Inspect the decision and its assumptions</summary><p id="scope"></p><p id="model"></p>
+<p id="trace"></p><p id="commitment"></p><details><summary>Protected order IDs</summary><ol id="urgent-ids"></ol></details><p id="source"></p></details></article>
+</main><script defer src="/api/chronos-sco/v1/call-desk.js"></script>
+<script defer src="/api/chronos-sco/v1/sco-assistant.js"></script>
+<script defer src="/api/chronos-sco/v1/desk-language.js"></script>
+<script defer src="/api/chronos-sco/v1/desk-ui.js"></script>
+</body></html>

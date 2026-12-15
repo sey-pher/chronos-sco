@@ -1,0 +1,14 @@
+/sam/crunchco.zip
+/data/locations.csv
+/data/productInventory.csv
+/data/products.csv
+/supplier/data/purchaseOrderLines.csv
+/supplier/data/purchaseOrders.csv
+/supplier/data/suppliers.csv
+/supplier/data/supplyShipmentLines.csv
+/supplier/data/supplyShipments.csv
+/runtime/
+
+/webgateway/CSP.ini
+__pycache__/
+*.pyc

@@ -1,0 +1,16 @@
+{
+  "name": "ChronosOutdoorHumidity",
+  "label": "Latest outdoor relative humidity",
+  "description": "Relative humidity percentage in the latest accepted NWS KMDT observation near LOC-WARE-001.",
+  "type": "DeepSee",
+  "baseObject": "Location",
+  "status": "Active",
+  "issueKpi": false,
+  "deepseeKpiSpec": {
+    "namespace": "SC",
+    "cube": "ChronosWarehouseHumidity",
+    "kpiMeasure": "OutdoorHumidity",
+    "valueType": "raw",
+    "kpiConditions": ["[Snapshot].[H1].[Slot].&[Current]"]
+  }
+}
