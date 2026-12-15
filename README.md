@@ -138,6 +138,7 @@ The plus sign indicates supporting implementation and a verification path. Award
 | IPM Package Deployment | [Component source](https://github.com/sey-pher/chronos-sco-lot-lookup/tree/77e38305d317246f70f184c76cd0a54039941fca) and [registry installation and verification](#ipm-lookup-component). | + |
 | Online Demo | [Open the read-only demo](#online-demo). The authenticated walkthrough was verified from a second network. Checks covered the dashboard (54 of 111 lots), PART004 (93 units), and all three Rescue Desk plans. | + |
 | Complete the Survey | [SCO participant questionnaire](https://forms.cloud.microsoft/r/AGuRKF5Jpn) completed on 15 December 2026 for Chronos SCO. | + |
+| Video | [Watch Sam’s Monday walkthrough on YouTube](https://www.youtube.com/watch?v=pG_jaKrhIis) (3:11). Compare three plans for 83 orders, identify the five deferred orders and see when Sam escalates a shortage. | + |
 
 ## Sources and scope
 
