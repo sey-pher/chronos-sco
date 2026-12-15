@@ -1,6 +1,7 @@
 """Optional, bounded intent selector. Every unavailable or invalid result falls back locally."""
 
 import http.client
+import logging
 import json
 import os
 from pathlib import Path
@@ -94,6 +95,18 @@ def request_body(config, projection, choices):
               if "scope" in projection else
               "Choose the warehouse intent label best supported by the topic and cues. "
               "Choose __abstain__ if the choice is unclear.")
+    # A time cue in an active call plan replaces the available minutes.
+    # No order data or previous turns are needed for this distinction.
+    if terra and "cues" in projection and any(
+            re.fullmatch(r"(?:call|budget)_\d+", option) for option in choices):
+        prompt = (
+            "Classify the available time for a supplier call plan. The input is normalized, "
+            "not a transcript. minutes_N is the total time available in minutes. "
+            "With outreach, use call_N. In context calls, a minutes_N cue alone is a "
+            "follow-up replacing the previous time limit: use budget_N. Match N exactly. "
+            "Return only the matching allowed choice. Use __abstain__ if the cues conflict "
+            "or no allowed label matches. Do not select suppliers or compute totals."
+        )
     return {
         **({"reasoning": {"effort": "none"}} if terra else {}),
         "model": config["model"], "store": False, "tools": [], "tool_choice": "none",
@@ -216,6 +229,18 @@ def parse_choice(raw, choices):
     return choice_outcome(raw, choices)[0]
 
 
+def _fallback(reason, diagnostics):
+    # Only internal fixed categories. Never log exception strings or user input.
+    if diagnostics is not None:
+        diagnostics["outcome"] = reason
+    else:
+        try:
+            logging.getLogger("chronos.desk").warning("selector fallback: %s", reason)
+        except Exception:
+            pass
+    return None
+
+
 def choose(projected, choices, *, diagnostics=None):
     """Return one of the proposed catalog labels or None to keep the deterministic response."""
     try:
@@ -235,10 +260,21 @@ def choose(projected, choices, *, diagnostics=None):
         key = bounded_file(KEY, 512).decode("ascii").rstrip("\r\n")
         if not re.fullmatch(r"[A-Za-z0-9_-]{12,512}", key) or not reserve(config):
             return None
-        choice, reason = choice_outcome(send(key, body), choices, allow_abstain="scope" not in data)
+        raw = send(key, body)
+        if raw is None:
+            return _fallback("transport_or_invalid_response", diagnostics)
+        choice, reason = choice_outcome(raw, choices, allow_abstain="scope" not in data)
+        if choice is None:
+            return _fallback(reason, diagnostics)
         if diagnostics is not None:
             diagnostics["outcome"] = reason
         return choice
+    except TimeoutError:
+        return _fallback("timeout", diagnostics)
+    except ssl.SSLError:
+        return _fallback("tls", diagnostics)
+    except http.client.HTTPException:
+        return _fallback("http_protocol", diagnostics)
     except (OSError, sqlite3.Error, ValueError, TypeError, KeyError, AttributeError, ImportError,
-            OverflowError, RecursionError, http.client.HTTPException):
-        return None
+            OverflowError, RecursionError):
+        return _fallback("io_or_configuration", diagnostics)

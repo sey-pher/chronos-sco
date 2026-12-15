@@ -4,9 +4,20 @@
 
 ## Start here
 
-**Private demo for judges.** Read-only access is available privately. Sign in, open **Today**, and choose **Test in Rescue Desk** to follow the [two-minute walkthrough](#first-two-minutes) without installing anything.
+### Online demo
 
-Use the local dashboard. No model account, API key or paid service is required. The desk uses local rules by default. SCO supplies the records and the planning engine checks the order IDs. The optional IPM component only looks up a lot.
+[Open Chronos SCO](https://vmi3831521.contaboserver.net/api/chronos-sco/v1/dashboard) and sign in with the shared read-only account.
+
+- Username `ChronosJury`
+- Password `cbngM-dNTdF-RXM5c-LbDSv`
+
+On **Today**, choose **Test in Rescue Desk** and follow the [two-minute walkthrough](#first-two-minutes). You can compare the same 83 orders without installing anything. The demo uses sample data. It cannot reserve inventory or dispatch orders.
+
+To try the hybrid chat, open **Ask Sam’s desk** on **Today**. Ask “Who should I call in 20 minutes?” and then “Would ten fit instead?” Terra can interpret a request from a limited set of cues. Chronos calculates the answer from SCO records and illustrative call durations. The source label shows whether the API or local rules interpreted the question. Local rules remain available when the shared API allowance runs out. Use sample questions only.
+
+### Local installation
+
+No model account, API key or paid service is required. The desk uses local rules by default. SCO supplies the records and the planning engine checks the order IDs. The optional IPM component only looks up a lot.
 
 ### 1. Prepare a clean copy
 
@@ -125,7 +136,7 @@ The plus sign indicates supporting implementation and a verification path. Award
 | Embedded Python | [SamPlan.Rescue](native/SamPlan.cls) runs inside SCO. Compare 53, 56 and 60 ready in the [critical case](#first-two-minutes). | + |
 | Docker Container Usage | [Pinned SCO and Web Gateway images](compose.yaml) and [installation](#start-here). Open Today and follow the delayed order to PART004. | + |
 | IPM Package Deployment | [Component source](https://github.com/sey-pher/chronos-sco-lot-lookup/tree/77e38305d317246f70f184c76cd0a54039941fca) and [registry installation and verification](#ipm-lookup-component). | + |
-| Online Demo | The authenticated walkthrough was verified from a second network. Checks covered the dashboard (54 of 111 lots), PART004 (93 units), and all three Rescue Desk plans. | Pending organizer confirmation |
+| Online Demo | [Open the read-only demo](#online-demo). The authenticated walkthrough was verified from a second network. Checks covered the dashboard (54 of 111 lots), PART004 (93 units), and all three Rescue Desk plans. | Pending organizer confirmation |
 
 ## Sources and scope
 
