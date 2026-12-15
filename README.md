@@ -137,6 +137,7 @@ The plus sign indicates supporting implementation and a verification path. Award
 | Docker Container Usage | [Pinned SCO and Web Gateway images](compose.yaml) and [installation](#start-here). Open Today and follow the delayed order to PART004. | + |
 | IPM Package Deployment | [Component source](https://github.com/sey-pher/chronos-sco-lot-lookup/tree/77e38305d317246f70f184c76cd0a54039941fca) and [registry installation and verification](#ipm-lookup-component). | + |
 | Online Demo | [Open the read-only demo](#online-demo). The authenticated walkthrough was verified from a second network. Checks covered the dashboard (54 of 111 lots), PART004 (93 units), and all three Rescue Desk plans. | + |
+| Complete the Survey | [SCO participant questionnaire](https://forms.cloud.microsoft/r/AGuRKF5Jpn) completed on 15 December 2026 for Chronos SCO. | + |
 
 ## Sources and scope
 
