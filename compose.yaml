@@ -14,7 +14,7 @@ services:
       - ./native:/chronos-native:ro
       - ./sam:/chronos-sam:ro
   webgateway:
-    image: containers.intersystems.com/intersystems/webgateway:2026.1@sha256:dfae0e9a61f8d6a5980fd80c8c17c3aa28dd80ed061cacb912ea5c771a2e9243
+    image: containers.intersystems.com/intersystems/webgateway:2026.1@sha256:35c1938f370a1301f444ce830000a88157099629fc8bcf0c52fd4a5f91340fce
     init: true
     restart: 'no'
     mem_limit: 512m
