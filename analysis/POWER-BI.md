@@ -1,7 +1,37 @@
 # Supplier follow-up in Power BI Desktop
 
-Open Power BI Desktop and create a blank query. Open Advanced Editor and paste the contents of SupplierPerformance.pq. The default origin is the local Chronos reader endpoint. If using the hosted installation, replace only Origin with the trusted HTTPS origin supplied by the organizer. Use Basic authentication in Desktop's credential dialog. Keep credentials outside query text and report files.
+## What is in the repository
 
-Apply the query. Create a bar chart with name on the category axis and overdue on the value axis. Sort by overdue descending. Add a table with name, completed, onTime and On-time share, and use the bar selection to filter the table. Format On-time share as a percentage. Select Prairie Crunch Snacks. The table should show 114 on time out of 199 completed, 57.29%, with three open overdue orders. Refresh from SCO before making a decision.
+- `SupplierDesk/SupplierDesk.pbip` is a saved Power BI project. Its report page has a supplier bar chart that filters an order table.
+- The verified data source is the `SnapshotFile` parameter: a JSON file containing the response of the Chronos SCO endpoint `api/chronos-sco/v1/supplier-performance`, saved while signed in as the reader.
+- `SupplierPerformance.pq` is a separate example that queries the local service directly. It does not use `SnapshotFile`.
 
-This is a Power Query source and report recipe. A saved interactive report, an independent Desktop refresh and a drill-through demonstration are still required to substantiate the BI bonus.
+## Scope of the data
+
+Historical purchase orders for LOC-WARE-001 in the pinned CrunchCo snapshot, as of 2026-12-11. An order counts as completed when every line is fully received. It is on time when every line was received on or before the requested delivery date. Open orders past that date count as open overdue. They are not counted as completed.
+
+## Verification
+
+Verified result, using `SnapshotFile` with a saved SCO JSON response:
+
+1. Open `SupplierDesk.pbip` in Power BI Desktop.
+2. Set `SnapshotFile` to the absolute path of the saved JSON file, apply the change and refresh the report.
+3. Select Prairie Crunch Snacks in the bar chart. The table shows 114 on time out of 199 completed (57.29%) and 3 open overdue.
+4. Clear the selection. The six suppliers return, with 1,021 on time out of 1,250 completed.
+
+The report reflects the file it was given. To see newer SCO data, save a new JSON response and refresh the report from that file.
+
+## Not claimed
+
+- A live, scheduled or gateway refresh against SCO.
+- A drill-through page.
+- Any figure beyond the supplier KPI above.
+
+## Building the report by hand (optional)
+
+In a blank report, open Advanced Editor and paste `SupplierPerformance.pq`. Point `Origin` at the trusted Chronos reader origin, and use Basic authentication in Desktop's credential dialog. Keep credentials out of query text and report files. Then build the same visuals:
+
+- a bar chart with `name` on the category axis and `overdue` as the value, sorted descending;
+- a table with `name`, `completed`, `onTime` and On-time share, formatted as a percentage.
+
+Check the result against the Prairie figures above.

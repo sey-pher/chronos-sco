@@ -20,16 +20,40 @@
     if(intent.topic==="rescue" && policy) state.policy=policy;
     if(intent.topic==="rescue" && intent.previousPolicy && intent.previousPolicy!==policy)
       state.counterpart=intent.previousPolicy;
+    // One canonical record of the list that was asked for. Several readings
+    // ("which are deferred", "what gets pushed back") share it, so a change of
+    // plan can carry the operation while the new selection owns the operands.
+    if(intent.topic==="rescue"){
+      const kind=listKind(intent);
+      if(kind){
+        state.followList=kind;
+        // Keep the identification detail of the list that was asked for:
+        // one "customer · ID" row per order, or grouped rows.
+        state.followShape=intent.metric && intent.listIds && !intent.changedOrders ? "ids" : "groups";
+      } else if(["deferred","ready","blocked","added"].includes(intent.metric) && !intent.listIds && !intent.comparePlans){
+        state.followCount=intent.metric;
+      }
+    }
     return Object.freeze(state);
   }
   // Carry only the kind of list previously verified for the displayed plan.
   // The new selection owns all operands. Never reuse rows or a previous comparison.
+  function listKind(intent) {
+    if(!intent || intent.topic!=="rescue")return null;
+    if(["affected","deferred"].includes(intent.followList))return intent.followList;
+    if(intent.changedOrders && ["affected","deferred"].includes(intent.orderList))return intent.orderList;
+    if(intent.impactList)return "affected";
+    if(intent.metric==="deferred" && intent.listIds && !intent.comparePlans)return "deferred";
+    return null;
+  }
   function reselect(previous,oldView,next) {
     if(!next || previous?.topic!=="rescue" || previous.population==="altered" ||
        previous.rescueCase!==oldView?.rescueCase || previous.policy!==oldView?.policy ||
        next.rescueCase!==oldView?.rescueCase || !next.policy)return next;
-    const kind=previous.followList || (previous.changedOrders && previous.orderList);
-    return ["affected","deferred"].includes(kind) ? Object.freeze({...next,followList:kind}) : next;
+    const kind=listKind(previous);
+    if(["affected","deferred"].includes(kind))
+      return Object.freeze({...next,followList:kind,...(previous.followShape?{followShape:previous.followShape}:{})});
+    return previous.followCount ? Object.freeze({...next,followCount:previous.followCount}) : next;
   }
   // Bind the quantifier inside the affected stock phrase, never across an
   // order population, a policy name or a second clause. Unresolved conditions
@@ -311,6 +335,8 @@
     q=q.replace(/\b(hours?) and (?:a |one )?(half|quarter)\b(?! (?:hours?|minutes?))/g,
       (_,unit,fraction)=>unit+" and "+(fraction==="half"?"30":"15")+" minutes");
     if(/\bhours?\b.*\b(?:half|quarter|third|fraction)\b/.test(q))return NaN;
+    // A percentage is never a duration, even right after a call-plan turn.
+    if(/\d\s*(?:%|percent\b)/.test(q) && !/\b(?:minutes?|mins?|hours?)\b/.test(q))return null;
     const active=prior.topic==="calls";
     if (active) {
       const fit = q.match(/^(?:would|could) (ten|twenty|thirty|\d+)(?: minutes?)? fit(?: instead)?[?!.]?$/);
@@ -728,6 +754,8 @@
        loss.test(q) && /\b(?:also|as well|too|plus|along with|together with|in addition|besides|both|and (?!how|what|which|can|will|why|show|are|is|do|does))\b/.test(q)))return "condition";
     return null;
   }
+  const calendar=/\b(?:days?|weeks?|months?|years?|fortnights?|quarters?|weekends?|weekdays?|tonight|tomorrow|yesterday|later|christmas|holidays?|new year|end of|(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|june|july|august|september|october|november|december)\b|\b(?:after|before|on|at|past|by|until|from)\b.{0,28}\b(?:expires?|expiration|expiry|expiring|cutoff|date|midnight|the \d{1,2}(?:th|st|nd|rd)?)\b|\b\d{1,2}[/-]\d{1,2}\b/;
+  const shortTime=/\b(?:xmas|easter|noon|midnight|tonight|today|tonite|mon|tue|tues|wed|thu|thur|fri|sat|sun|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|\d{1,2}(?:st|nd|rd|th))\b|\b(?:in|next|this|by|on|during|for) may\b|\b(?:\d+\s*|(?:a|one|two|three|four|five|six|seven|eight|nine|ten) )(?:h|hrs?|hours?|d|w|wks?|mins?|minutes?|mos?|yrs?)\b/i;
   function constraints(q,frame,products,suppliers=[]) {
     const {prior,last,view}=frame;
     const restriction=callRestriction(q,prior,suppliers)||unboundInputs(q,frame);
@@ -737,11 +765,9 @@
       /\b(?:cover|supply|enough|meet|fill|fulfill)\b/.test(q) && /\bunits?\b/.test(q) &&
       !/\b(?:urgent|policy|plans?|ready|deferred|orders|blocked|held|missing|unavailable)\b/.test(q);
     const rescueWords=!singleLot && /\b(?:ready|prepared?|packable|protect\w*|urgents?|orders?|impact|safest|safety|safe|plans?|polic(?:y|ies)|rescue|deferred|scenario|risk|shortage)\b/.test(q);
-    const calendar=/\b(?:days?|weeks?|months?|years?|fortnights?|quarters?|weekends?|weekdays?|tonight|tomorrow|yesterday|later|christmas|holidays?|new year|end of|(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|june|july|august|september|october|november|december)\b|\b(?:after|before|on|at|past|by|until|from)\b.{0,28}\b(?:expires?|expiration|expiry|expiring|cutoff|date|midnight|the \d{1,2}(?:th|st|nd|rd)?)\b|\b\d{1,2}[/-]\d{1,2}\b/;
     const lookup=lotWords || prior.topic==="lot" || prior.breakdown || view.topic==="lot" ||
       rescueWords && /\b(?:ready|protect\w*|urgents?|packable|safe|deferred)\b/.test(q);
     const dated=q.replace(/\bon (?:the )?screen\b|\b21[- ]days? (?:warning window|buffer|cutoff|margin)\b|\b(?:requested date|date (?:policy|option|plan))\b/g,"");
-    const shortTime=/\b(?:xmas|easter|noon|midnight|tonight|today|tonite|mon|tue|tues|wed|thu|thur|fri|sat|sun|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|\d{1,2}(?:st|nd|rd|th))\b|\b(?:in|next|this|by|on|during|for) may\b|\b(?:\d+\s*|(?:a|one|two|three|four|five|six|seven|eight|nine|ten) )(?:h|hrs?|hours?|d|w|wks?|mins?|minutes?|mos?|yrs?)\b/i;
     const future=(calendar.test(dated)||shortTime.test(dated) && !/\b(?:call|calls|outreach)\b/.test(dated) && (lotWords || !/\b(?:minutes?|mins?)\b/.test(dated))) && !/\b(?:days? late|late by|how many days until)\b/.test(q);
     if(lookup && (future || /\b(?:in|after|within|from now|as of)\b.*\b(?:hours?|hrs?|days?|weeks?|months?|years?)\b/.test(q) &&
        !/\b(?:calls?|phone|outreach)\b/.test(q)) && !/\b(?:humidity|supplier performance)\b/.test(q))
@@ -1057,7 +1083,254 @@
     if(population==="altered" || previous?.population!=="altered")return next;
     return Object.freeze({...rest,population:"altered"});
   }
-  const api=Object.freeze({normalizeParts,shortageScope,validLot,limits,constraints,dateNotice,scenarioGuard,humidity,names,remember,reselect,bind,bindLoss,stockFrame,rescue,worlds,stabilityScope,specificDate,compatible,callBudget,unitRequest,orderListQuestion,rescueMetric,changeRequest,planOperands,excludesLot,quantify,populationChange,bindPopulation,alteredContext,affirmed,retainPopulation,quantifyQuery,populationScope});
+  // Bind roles before choosing a service. A mentioned expiry is a constraint
+  // on the lot. It never replaces the date applied in Lots.
+  // ---------------------------------------------------------------------
+  // Dialogue layer. Closed vocabularies by concept, never by audited phrase.
+  // Each function returns a reading, a typed refusal or null (normal parser).
+  // ---------------------------------------------------------------------
+  const months="january february march april may june july august september october november december".split(" ");
+  const monthPattern="(?:"+months.map(m=>m+"|"+m.slice(0,3)+"\\.?").join("|")+"|sept\\.?)";
+  // Every calendar mention with its position. A role is assigned afterwards.
+  function dateMentions(q) {
+    const found=[];
+    const iso=/\b(\d{4})-(\d\d)-(\d\d)\b/g;
+    for(const m of q.matchAll(iso))found.push({index:m.index,length:m[0].length,year:m[1],month:m[2],day:m[3]});
+    const md=new RegExp("\\b("+monthPattern+") (\\d{1,2})(?:st|nd|rd|th)?(?:,? (\\d{4}))?\\b","g");
+    const dm=new RegExp("\\b(\\d{1,2})(?:st|nd|rd|th)? (?:of )?("+monthPattern+")(?:,? (\\d{4}))?\\b","g");
+    const monthIndex=w=>{const k=w.replace(/\.$/,"");return k==="sept"?9:months.findIndex(m=>m===k||m.slice(0,3)===k)+1;};
+    for(const m of q.matchAll(md))found.push({index:m.index,length:m[0].length,year:m[3]||null,month:String(monthIndex(m[1])).padStart(2,"0"),day:m[2].padStart(2,"0")});
+    for(const m of q.matchAll(dm))if(!found.some(f=>m.index>=f.index&&m.index<f.index+f.length))
+      found.push({index:m.index,length:m[0].length,year:m[3]||null,month:String(monthIndex(m[2])).padStart(2,"0"),day:m[1].padStart(2,"0")});
+    return found.sort((a,b)=>a.index-b.index);
+  }
+  // An expiry belongs to a lot ("the lot that expires on January 4", "the
+  // January 4 lot"). Any other date is a query date and needs the Lots filter.
+  const expiryPrefix=/\b(?:expir\w*|use[- ]by|best[- ]before|sell[- ]by|dated)(?: date)?(?: (?:on|of|at|by|is|was))?\s*$/;
+  function dateRole(q,mention) {
+    const before=q.slice(Math.max(0,mention.index-40),mention.index);
+    const after=q.slice(mention.index+mention.length,mention.index+mention.length+16);
+    if(expiryPrefix.test(before) ||
+       /^\s*(?:expiry )?(?:lot|batch)\b/.test(after))return "expiry";
+    return "query";
+  }
+  function expirySubject(q,view) {
+    if(view?.topic!=="lot" || !view.date || !view.location || !view.product)return null;
+    if(!/\b(?:lot|batch)\b/.test(q))return null;
+    const mentions=dateMentions(q);
+    if(!mentions.length)return null;
+    const roles=mentions.map(m=>({...m,role:dateRole(q,m)}));
+    const expiries=roles.filter(m=>m.role==="expiry");
+    if(!expiries.length)return null;
+    // A second calendar date would silently replace the applied snapshot.
+    if(roles.some(m=>m.role==="query"))return {topic:"unsupported",reason:"date-scope"};
+    if(expiries.length!==1)return {topic:"unsupported",reason:"date-scope"};
+    if(!/\b(?:ship|shipped|use|used|pick|picked|eligible|eligibility|qualify|qualifies|valid|ok|okay|allowed|usable|shippable|still|can|could|may|does|do|is|would|will)\b/.test(q))return null;
+    if(/\b(?:reserve|allocate|assign|move|change|set|ship it|dispatch|release)\b.*\b(?:lot|batch|stock)\b/.test(q) && !/^(?:can|could|may|is|does|would|will)\b/.test(q))return null;
+    if((q.match(/\bpart\d+\b/g)||[]).some(v=>v!==view.product.toLowerCase()))return {topic:"unsupported",reason:"apply-lookup"};
+    const [e]=expiries;
+    const md=e.month+"-"+e.day;
+    const implicitYear=!e.year;
+    const year=e.year || String(Number(view.date.slice(0,4))+(md<view.date.slice(5)?1:0));
+    const expiry=year+"-"+md;
+    if(!/^\d{4}-\d\d-\d\d$/.test(expiry) || !Number.isFinite(Date.parse(expiry)) ||
+       new Date(expiry).toISOString().slice(0,10)!==expiry)return {topic:"unsupported",reason:"date-scope"};
+    // The expiry and the day of use are independent. Mask the expiry and
+    // lot source, then route any remaining time constraint through the same
+    // projection logic as a question about the displayed lot.
+    const rest=(q.slice(0,e.index).replace(expiryPrefix,"")+" "+q.slice(e.index+e.length))
+      .replace(/\b(?:on|for|as of) (?:this|the (?:selected|displayed|applied)) date\b/g," ")
+      .replace(/\bfrom (?=(?:(?:the|this|that|part\d+) )*(?:lot|batch)\b)/g,"")
+      // A requested duration and the standard shelf-life threshold are
+      // measurements, not proposed dispatch dates. Keep any other time cues.
+      .replace(/\bhow many days\b/g,"duration")
+      .replace(/\b(?:the )?21[- ]days? (?:rule|warning window|buffer|cutoff|margin|requirement)\b/g,"threshold")
+      .replace(/\s+/g," ").trim();
+    if(calendar.test(rest) || shortTime.test(rest) || specificDate(rest) ||
+       /\b(?:next|ago|later|soon|tonight|tomorrow|delayed|in \d+)\b/.test(rest)){
+      const reject={topic:"unsupported",reason:"scope-date"};
+      if(expiry!==view.expires)return reject;
+      const leading=/^(in [^,;?!]+),\s*(.+)$/.exec(rest);
+      const query=leading ? leading[2].replace(/[.?!]+$/,"")+" "+leading[1] : rest;
+      return {...reject,...datedLot(query,view,[view.product],null)};
+    }
+    return {topic:"lot",product:view.product,location:view.location,snapshot:view.date,expiry,implicitYear};
+  }
+
+  // A bare follow-up ("and now?", "ten?", "make it thirty") carries no topic of
+  // its own. It may only repeat the previous operation with new operands.
+  const fragmentWords=new Set(("and so then ok okay now what about how for with the this that these those one ones "+
+    "plan option policy alternative selection choice new other current selected chosen picked pick chose just i my here "+
+    "same question again instead time it which also too a please one's").split(" "));
+  const deixis=new Set("now this that these those here same again instead new other current selected chosen picked".split(" "));
+  const budgetWords=new Set(("minutes minute min mins only just if i we have had get got make it try use roughly about "+
+    "around approximately then instead and what how with a an for so ok okay now").split(" "));
+  function fragment(q) {
+    let text=q.toLowerCase().replace(/[’‘]/g,"'").replace(/[?!.,;:]+/g," ").replace(/\s+/g," ").trim();
+    if(!text || text.length>80)return null;
+    text=text.replace(/\b(?:half an hour|half hour|half-hour)\b/g," 30 ").replace(/\b(?:an|one) hour\b/g," 60 ");
+    text=text.replace(new RegExp("\\b"+cardinal+"\\b","g"),m=>/^(?:a|one)$/.test(m)?m:String(cardinalValue(m)));
+    const tokens=text.split(" ").filter(Boolean);
+    const numbers=tokens.filter(t=>/^\d+$/.test(t));
+    if(numbers.length===1 && tokens.every(t=>/^\d+$/.test(t) || budgetWords.has(t) || fragmentWords.has(t)))
+      return {kind:"budget",minutes:Number(numbers[0])};
+    if(!numbers.length && tokens.every(t=>fragmentWords.has(t)) && tokens.some(t=>deixis.has(t)))
+      return {kind:"repeat"};
+    return null;
+  }
+  // Resolve a fragment against the previous verified operation and the screen.
+  // Returns a canonical question for the normal parser, or a typed refusal.
+  function resolveFragment(frag,previous,view) {
+    if(!frag)return null;
+    if(frag.kind==="budget"){
+      if(previous?.topic==="calls" && count(previous.budget))return {rewrite:"who should i call in "+frag.minutes+" minutes?"};
+      return {intent:{topic:"unsupported",reason:"follow-scope"}};
+    }
+    if(previous?.topic==="rescue" || view?.topic==="rescue" && !previous?.topic){
+      if(view?.topic!=="rescue")return {intent:{topic:"unsupported",reason:"follow-scope"}};
+      if(view.pending)return {intent:{topic:"unsupported",reason:"apply-rescue"}};
+      if(previous?.impactCount)return null;
+      const same=previous?.rescueCase===view.rescueCase && previous?.policy===view.policy;
+      const kind=listKind(previous);
+      if(kind && same)
+        return {rewrite:"which orders are "+kind+" under the selected option?",
+          shape:kind==="deferred" && previous.followShape==="ids" ? "ids" : "groups"};
+      if(previous?.followCount && same)
+        return {rewrite:"how many orders are "+previous.followCount+" under the selected option?",shape:"count"};
+      return {intent:{topic:"unsupported",reason:"order-scope"}};
+    }
+    return {intent:{topic:"unsupported",reason:"follow-scope"}};
+  }
+
+  // Ways of saying "call a supplier". Applied only where a time budget or a
+  // supplier noun is present, so "contact with moisture" stays untouched.
+  function callVerbs(q) {
+    if(!/\b(?:\d+|minutes?|mins?|hours?|half an hour|suppliers?|vendors?|partners?)\b/.test(q) &&
+       !/\b(?:ten|twenty|thirty|forty|fifteen|five) (?:minutes?|mins?)\b/.test(q))return q;
+    return q.replace(/\b(?:give (?:a )?ring to|ring up|ring|phone up|phone|telephone|dial|chase(?: up)?|reach out to|reach|get hold of|get in touch with|contact|follow up with|speak to|talk to)\b/g,"call")
+      .replace(/\bcall (?:first|first of all)\b/g,"call");
+  }
+
+  // A quantity or fraction applied to held stock is a partial loss. The
+  // simulation only withholds whole lots, so it must never be read as one.
+  function partialLoss(q) {
+    const loss=/\b(?:damaged|damage|lost|lose|losing|spoiled|spoilt|ruined|unusable|unsellable|contaminated|wet|broken|missing|written off|write off|unavailable|held|blocked|on hold|quarantined|defective|bad|short)\b/;
+    if(!loss.test(q))return false;
+    const stock="(?:lot|lots|batch|batches|part\\d+|units?|stock|pieces?|items?)";
+    const fraction="(?:half|part|portion|fraction|some|a few|few|most|a quarter|quarter|a third|third|partially|partly|share)";
+    const amount="(?:\\d+(?:\\.\\d+)?|"+cardinal+")";
+    const partial=new RegExp("\\b"+fraction+" (?:of )?(?:the |that |this |our |a |one )?(?:(?:critical|bottleneck|substitute|replaceable) )?(?:part\\d+ )?"+stock+"\\b").test(q) ||
+      new RegExp("\\b"+amount+" (?:of (?:the |that |this )?"+amount+" )?(?:units?|pieces?|items?)(?: of)?\\b").test(q) && new RegExp("\\b"+stock+"\\b").test(q) ||
+      new RegExp("\\b"+amount+" (?:out )?of (?:the |that |this )?"+amount+"\\b").test(q) ||
+      /\b(?:partially|partly)\b/.test(q);
+    if(!partial)return false;
+    // Orders, not stock, as the quantified subject: a different question.
+    if(/\b(?:half|some|most|part|portion) of (?:the |our )?(?:urgent )?orders\b/.test(q))return false;
+    return true;
+  }
+
+  // Plan evaluation by closed vocabulary: recommendation or safety of the
+  // plan on screen, or which plan is recommended. Unknown words fall through.
+  const evaluationWords=new Set(("is was would will do does did have has are could should can which what you your chronos sam "+
+    "i my me this that it the a an one plan option policy alternative choice selection selected current chosen picked pick "+
+    "chose choose select marked actually also still really here right now to use for us our of these three tested be "+
+    "recommend recommended recommendation recommends best preferred optimal safe safety enough go with take truly in "+
+    "terms option's plan's on screen displayed showing shown just").split(" "));
+  const selectionWords=new Set("this my selected current chosen picked pick chose choose select marked selection it that i displayed shown showing".split(" "));
+  function planQuestion(q,previous,view) {
+    if(view?.topic!=="rescue")return null;
+    const text=q.replace(/[’‘]/g,"'").replace(/'d\b/g," would").replace(/'s\b/g," is").replace(/[?!.,;:]+/g," ").replace(/\s+/g," ").trim();
+    const tokens=text.split(" ");
+    if(!/^(?:is|was|would|will|do|does|did|have|has|are|could|should|can|which|what)$/.test(tokens[0]))return null;
+    if(!tokens.every(t=>evaluationWords.has(t)))return null;
+    const rec=tokens.some(t=>/^(?:recommend|recommended|recommendation|recommends|best|preferred|optimal)$/.test(t));
+    const safe=tokens.some(t=>t==="safe"||t==="safety");
+    if(rec===safe)return null;
+    if(view.pending || !view.policy || !Object.hasOwn(names,view.rescueCase))return {topic:"unsupported",reason:"apply-rescue"};
+    const pointsAtSelection=tokens.some(t=>selectionWords.has(t));
+    if(rec && !pointsAtSelection)
+      return {topic:"rescue",rescueCase:view.rescueCase,policy:view.policy,checkSelected:"recommended-plan"};
+    if(safe){
+      // A bare pronoun right after a different hypothetical is ambiguous.
+      const explicit=tokens.some(t=>/^(?:plan|option|policy|alternative|choice|selection|selected|current|chosen|picked|marked|displayed)$/.test(t));
+      if(!explicit && (previous?.unresolvedStock || previous?.rescueCase && previous.rescueCase!==view.rescueCase))
+        return {topic:"unsupported",reason:"safety-scope"};
+    }
+    return {topic:"rescue",rescueCase:view.rescueCase,policy:view.policy,checkSelected:rec?"recommendation":"safety"};
+  }
+
+  // Relation between the plan on screen and the recommendation ("does my
+  // choice match your recommendation?", "is my plan NOT the recommended one?").
+  // It needs both referents. Yes/no only for a plain affirmative question;
+  // negation, difference or a tag question get the relation stated plainly.
+  // Any extra condition is refused, never dropped.
+  const relationWords=new Set([...evaluationWords,...("match matches matching same as identical equal equals differ differs "+
+    "different difference from than not agree agrees align aligns correspond corresponds coincide coincides mine choice "+
+    "recommendation scenario case here on screen now please right correct exactly and both shown am "+
+    "better worse more fewer stronger weaker").split(" ")]);
+  const selectionRef=/\b(?:my (?:choice|selection|plan|option|pick|policy|alternative)|(?:the |this )?(?:selected|chosen|current|marked|picked|displayed) (?:plan|option|policy|one|alternative)|this (?:plan|option|policy|one|alternative|choice|selection)|(?:the )?(?:plan|option|policy|one|alternative) (?:that )?i (?:picked|chose|selected|marked)|(?:the )?(?:plan|option|policy|one|alternative) (?:on screen|shown|displayed)|what i (?:picked|chose|selected)|(?:am i|i am) on|(?:did|have) i (?:choose|chosen|chose|pick|picked|select|selected)|mine)\b/;
+  const recommendationRef=/\b(?:recommend\w*|best|preferred|optimal)\b/;
+  // An instruction to change the plan selected on screen is an action on the
+  // page, which the read-only desk never performs. Say how to do it instead.
+  function selectionChange(text) {
+    return /^(?:please |(?:can|could|would|will) you (?:please )?)?(?:switch|change|set|apply|select|pick|choose|make|use|replace|swap|move)\b/.test(text) &&
+      /\b(?:plan|option|policy|alternative|selection|choice|recommend\w*|best)\b/.test(text);
+  }
+  // "this"/"it" as the subject of a copula points at the plan on screen
+  // ("is this the recommended plan?").
+  const deicticSubject=/^(?:is|was|would|will) (?:this|it)\b(?! (?:scenario|case|lot|stock|shortage|hold)\b)/;
+  // The second half of "X or Y?" that only restates the same relation.
+  const sameRelation=/^(?:(?:is|was) (?:it|this|that)|(?:it|this|that) is|are they|do they|does it)? ?(?:not|different|differ|a different (?:one|plan|option|policy)|another (?:one|plan|option|policy)|something else|not the same|the same|otherwise)(?: (?:one|plan|option|policy))?$/;
+  function planRelation(q,previous,view) {
+    if(view?.topic!=="rescue")return null;
+    let text=q.replace(/[’‘]/g,"'").replace(/\b(is|does|do|are|was|were|did|has|have)n't\b/g,"$1 not")
+      .replace(/'d\b/g," would").replace(/'s\b/g," is").replace(/[?!.,;:]+/g," ").replace(/\s+/g," ").trim();
+    if(!(selectionRef.test(text) || deicticSubject.test(text)) || !recommendationRef.test(text))return null;
+    // A disjunction that asks the same relation two ways is answered once,
+    // stated plainly. A second, different question is never dropped.
+    let disjunctive=false;
+    const either=/^(.+?) or (.+)$/.exec(text);
+    if(either){
+      if(!sameRelation.test(either[2]))return {topic:"unsupported",reason:"relation-scope"};
+      text=either[1];disjunctive=true;
+    }
+    // Counting or listing under one of the plans is a metric question for the
+    // normal parser ("how many orders are ready under my plan, not the recommended one?").
+    if(/^(?:how|which|what|who|list|show|give|name|tell|count|compare)\b/.test(text))return null;
+    if(selectionChange(text))return {topic:"unsupported",reason:"select-on-screen"};
+    const tokens=text.split(" ");
+    if(tokens.some(t=>!relationWords.has(t)))return {topic:"unsupported",reason:"relation-scope"};
+    if(view.pending || !view.policy || !Object.hasOwn(names,view.rescueCase))return {topic:"unsupported",reason:"apply-rescue"};
+    // Negation, difference and comparatives ("better than") are answered by
+    // stating both plans, never by a yes/no that could invert the meaning.
+    const negated=tokens.includes("not") || /\b(?:differ|differs|different|difference|better|worse|more|fewer|stronger|weaker)\b/.test(text);
+    const tag=/\b(?:right|correct)$/.test(text);
+    const asks=/^(?:is|was|are|does|do|did|would|will|has|have|am)\b/.test(text);
+    return {topic:"rescue",rescueCase:view.rescueCase,policy:view.policy,checkSelected:"relation",
+      plainAnswer:asks && !negated && !tag && !disjunctive};
+  }
+
+  // Parse only complete, unqualified relations. Unknown clauses still go
+  // through the stock, action and population guards of the normal parser.
+  function rescueRelation(q,previous,view) {
+    const phrase=q.replace(/[?.!]+$/,"").replace(/^(?:and|so|then),? /,"");
+    const label=Object.keys(names).find(key=>names[key].toLowerCase()===phrase);
+    if(label)return {topic:"rescue",rescueCase:label};
+    const total=/^(?:what |even )?(?:if |suppose |assuming )?(?:every (?:single )?part001 (?:lot|batch)|all (?:of the |the )?part001 (?:lots|batches|stock)) (?:were|are|is|was|became|become) (?:unavailable|lost|blocked|held|on hold|unusable)[,.:;]? (.+)$/.exec(phrase);
+    if(total && (/^(?:can|could|would|will) all (?:the |our )?(?:urgent|priority) orders (?:still )?(?:remain|be|stay) (?:protected|covered|packable|ready)$/.test(total[1]) ||
+        /^(?:would|could|can|will) (?:we|any (?:one )?of (?:the |these )?(?:three |3 )?(?:plans|policies|alternatives)|any (?:plan|policy)) (?:still )?(?:keep|protect|cover|preserve|pack) all (?:the |our )?(?:urgent|priority) orders(?: packable| protected| ready| covered)?$/.test(total[1])))
+      return {topic:"rescue",rescueCase:"severe",allPolicies:true};
+    if(view?.topic!=="rescue")return null;
+    if(selectionChange(phrase))return {topic:"unsupported",reason:"select-on-screen"};
+    const impact=/^(?:(?:does|would) (?:holding|withholding|losing) (?:this|that|the selected) (?:lot|batch) (?:cost us|affect|delay) (?:a single|any) orders?|(?:holding|withholding|losing) (?:this|that|the selected) (?:lot|batch) (?:doesn't|does not|won't|will not) (?:cost us|affect|delay) (?:a single|any) orders?(?:,? (?:right|correct))?)$/.test(phrase);
+    if(impact){
+      if(view.pending || !view.policy || !Object.hasOwn(names,view.rescueCase))return {topic:"unsupported",reason:"apply-rescue"};
+      if(view.rescueCase==="severe")return {topic:"unsupported",reason:"impact-scope"};
+      return {topic:"rescue",rescueCase:view.rescueCase,policy:view.policy,checkSelected:"baseline"};
+    }
+    return planRelation(q,previous,view) || planQuestion(q,previous,view);
+  }
+  const api=Object.freeze({planRelation,rescueRelation,expirySubject,dateMentions,dateRole,fragment,resolveFragment,callVerbs,partialLoss,planQuestion,listKind,normalizeParts,shortageScope,validLot,limits,constraints,dateNotice,scenarioGuard,humidity,names,remember,reselect,bind,bindLoss,stockFrame,rescue,worlds,stabilityScope,specificDate,compatible,callBudget,unitRequest,orderListQuestion,rescueMetric,changeRequest,planOperands,excludesLot,quantify,populationChange,bindPopulation,alteredContext,affirmed,retainPopulation,quantifyQuery,populationScope});
   if(typeof module!=="undefined" && module.exports)module.exports=api;
   else root.DeskScope=api;
 })(globalThis);

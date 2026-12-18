@@ -66,6 +66,10 @@
   }
   launch.setAttribute("aria-expanded", "false");
   launch.setAttribute("aria-controls", "desk-panel");
+  const backdrop = node("div", document.body);
+  backdrop.id = "desk-backdrop";
+  backdrop.hidden = true;
+  backdrop.setAttribute("aria-hidden", "true");
   const panel = node("aside", document.body);
   panel.id = "desk-panel";
   panel.setAttribute("aria-labelledby", "desk-title");
@@ -130,67 +134,25 @@
       view==="dispatch" ? {topic:"receipt",rule:document.querySelector("#rule").value} :
       view==="resilience" ? {topic:"resilience",world:document.querySelector("#world").selectedIndex} : null;
     if(screen)Object.freeze(screen);
-    const parse=q=>ScoAssistant.interpret(q,previous,screen);
-    let local=parse(question);
-    if (view==="index" && !screen && (lotTouched || !/\bPART\d+\b/i.test(question)) && (local.topic==="lot" || local.breakdown || local.reason==="lot-scope"))
-      return {topic:"unsupported",reason:"apply-lookup"};
-    if (globalThis.DeskLanguage?.asksAboutPastCalls(question,previous) &&
-        (local.topic==="calls" || /\b(?:outreach|calls?|calling|called|phoned?|contacted)\b/i.test(question)))
-      return {topic:"unsupported",reason:"call-history"};
-    // Consult the semantic selector before an apparent local success can
-    // bypass it. No provider path for writes, unrelated queries or pending UI.
-    const population=view==="rescue" && !screen.pending &&
-      (local.topic==="rescue" || ["population-scope","population"].includes(local.reason)) &&
-      globalThis.DeskLanguage?.populationProjection(question,previous);
-    if (!population && (local.reason || !globalThis.DeskLanguage || screen?.pending || local.recorded)) return local;
-    const known=local.topic!=="unsupported";
-    // Keep a verified local interpretation for explicit call-planning questions.
-    // The configured provider may classify this paraphrase.
-    const plan=/^which (?:partners|suppliers) (?:merit|are worth) outreach (?:in|within) (ten|twenty|thirty) minutes[?!.]?$/i.exec(question.trim().replace(/\s+/g," "));
-    if (plan && !known) {
-      const minutes={ten:10,twenty:20,thirty:30}[plan[1].toLowerCase()];
-      local={...ScoAssistant.interpret("Who should I call in "+minutes+" minutes?",previous),localCallPlan:true};
-    }
-    const projection=population || DeskLanguage.project(question, previous);
-    if (!projection) return local;
-    // Keep the original reading intact on abstention, mismatch or transport error.
-    // Never use a reduced projection to replace a different verified operation.
-    function compatible(option) {
-      if (!known) return true;
-      const canonical=parse(option.question);
-      if (canonical.topic!==local.topic) return false;
-      // The label establishes a budget, never who to call or which details
-      // to show. Keep those operands on the original turn.
-      if (local.topic==="calls") return local.budget===canonical.budget;
-      return JSON.stringify(canonical)===JSON.stringify(local);
-    }
+    const env={view,lotTouched,catalog,interpret:ScoAssistant.interpret};
+    if (!globalThis.DeskLanguage?.resolveLocal) return ScoAssistant.interpret(question,previous,screen);
+    let step=DeskLanguage.resolveLocal(question,previous,screen,env);
     const boundary=new AbortController();
     const cancel=()=>boundary.abort();
-    if (signal.aborted) return local;
+    if (signal.aborted) return step.intent;
     signal.addEventListener("abort",cancel,{once:true});
     const timer=setTimeout(cancel,30000);
     const controls={mode:"same-origin", credentials:"same-origin", cache:"no-store", redirect:"error", signal:boundary.signal};
     try {
-      if (!population) {
-        if (!catalog) {
-          const description=await fetch(base+"desk-language.json",controls);
-          if (!description.ok) return local;
-          catalog=await description.json();
-        }
-        if (!DeskLanguage.candidates(projection,catalog).some(id=>
-            DeskLanguage.accepted(projection,catalog,id) && compatible(catalog.options[id]))) return local;
-        // This fallback uses the same validated intent and evidence pipeline.
-        // It never replaces a local refusal or changes what leaves the browser.
-        const fallback=DeskLanguage.localReading(question,previous,catalog);
-        if(fallback && local.topic==="unsupported" && !local.reason){
-          const resolved=parse(fallback.question);
-          if(resolved.topic===(fallback.topic==="context"?previous?.topic:fallback.topic)){
-            if (resolved.topic==="lot" && view==="index" && !screen && lotTouched)
-              return {topic:"unsupported",reason:"apply-lookup"};
-            local={...resolved,localReading:fallback.question};
-          }
-        }
+      if (step.needsCatalog) {
+        const description=await fetch(base+"desk-language.json",controls);
+        if (!description.ok) return step.intent;
+        catalog=await description.json();
+        step=DeskLanguage.resolveLocal(question,previous,screen,{...env,catalog});
       }
+      if (!step.projection) return step.intent;
+      const {projection,population,known,compatible,parse}=step;
+      const local=step.intent;
       const response=await fetch(base+"assistant-intent",{...controls,method:"POST",
         headers:{"Content-Type":"application/json","X-Chronos-Desk":"1"},body:JSON.stringify(projection)});
       if (!response.ok) return local;
@@ -209,19 +171,23 @@
       const applied=known ? local : resolved;
       return {...applied,languageMatch:applied.topic==="calls" ?
         "Supplier call window of "+applied.budget+" minutes" : chosen.question};
-    } catch { return local; }
+    } catch { return step.intent; }
     finally {
       clearTimeout(timer);
       signal.removeEventListener("abort",cancel);
     }
   }
 
-  const narrow=matchMedia("(max-width:1180px)");
+  const canDockEarly=["dashboard","rescue"].includes(document.body.dataset.view);
+  const narrow=matchMedia(canDockEarly ? "(max-width:999px)" : "(max-width:1180px)");
   function updateLayout(){
     const modal=narrow.matches && !panel.hidden;
+    backdrop.hidden=!modal;
+    document.body.classList.toggle("chat-modal",modal);
     for (const surface of document.querySelectorAll(".rail,.top,main,.skip")) surface.inert=modal;
     panel.setAttribute("role",modal?"dialog":"complementary");
     if(modal)panel.setAttribute("aria-modal","true");else panel.removeAttribute("aria-modal");
+    if(modal && !panel.contains(document.activeElement)) input.focus();
   }
   narrow.addEventListener("change",updateLayout);
   let invoker=launch;
@@ -236,18 +202,43 @@
   }
   launch.addEventListener("click", () => setOpen(panel.hidden));
   close.addEventListener("click", () => setOpen(false));
+  backdrop.addEventListener("click", () => setOpen(false));
   panel.addEventListener("keydown", event => {
-    if (event.key === "Escape") { event.preventDefault(); setOpen(false); }
+    if (event.key === "Escape") { event.preventDefault(); setOpen(false); return; }
+    if(event.key!=="Tab" || panel.getAttribute("aria-modal")!=="true")return;
+    const focusable=[...panel.querySelectorAll("button:not(:disabled), input:not(:disabled), a[href], summary")]
+      .filter(el=>el.tabIndex>=0 && el.getClientRects().length);
+    const edge=event.shiftKey?focusable[0]:focusable.at(-1);
+    if(edge && document.activeElement===edge){
+      event.preventDefault();
+      (event.shiftKey?focusable.at(-1):focusable[0]).focus();
+    }
   });
 
+  // Failures carry a kind. transport: SCO unreachable or answered with an
+  // error status. data: a response arrived but its content is unusable.
+  function failed(kind, message) {
+    const error = new Error(message);
+    error.kind = kind;
+    return error;
+  }
   async function evidenceFor(intent, signal) {
     async function read(path) {
-      const response = await fetch(base + path, {method: "GET", credentials: "same-origin", mode: "same-origin",
-        redirect: "error", cache: "no-store", signal});
-      if (!response.ok) throw new Error("SCO evidence unavailable");
+      let response;
+      try {
+        response = await fetch(base + path, {method: "GET", credentials: "same-origin", mode: "same-origin",
+          redirect: "error", cache: "no-store", signal});
+      } catch (error) {
+        if (error?.name === "AbortError") throw error;
+        throw failed("transport", "SCO unreachable");
+      }
+      if (!response.ok) throw failed("transport", "SCO evidence unavailable");
       return response;
     }
-    const json = async path => (await read(path)).json();
+    const json = async path => {
+      const response = await read(path);
+      try { return await response.json(); } catch { throw failed("data", "Unreadable SCO evidence"); }
+    };
     switch (intent.topic) {
       case "dashboard": return {dashboard: await json("dashboard-data")};
       case "suppliers": return {suppliers: await json("supplier-performance")};
@@ -280,7 +271,7 @@
         if (!["critical","severe","no-impact"].includes(intent.rescueCase)) return {};
         const [rescue, dashboard] = await Promise.all([json("rescue-preview?case=" + intent.rescueCase), json("dashboard-data")]);
         if(!rescue?.order_map || !DeskScope.compatible(rescue,intent.rescueCase))
-          throw new Error("Missing or inconsistent order membership");
+          throw failed("data", "Missing or inconsistent order membership");
         if(intent.verifyBottleneck)return {rescue,dashboard,preparation:await json("preparation-plan?priority=protected")};
         if(intent.additionalLots)return {rescue,dashboard,critical:await json("rescue-preview?case=critical")};
         const other=intent.reference;
@@ -351,19 +342,36 @@
     askOrders.textContent = "Ask about this plan";
     askOrders.disabled = false;
   }
-  function focusOrders(intent,answer,atSelection){
-    if(!atSelection||intent.topic!=="rescue"||intent.rescueCase!==atSelection.rescueCase ||
-       answer.evidencePolicy!==atSelection.policy)return;
-    const source=button(entries.lastElementChild,"Show this plan on screen");
-    source.addEventListener("click",()=>{
-      if(selection!==atSelection){
-        source.textContent="Selection changed · ask again";
-        source.disabled=true;
-        return;
-      }
+  function linkRescueEvidence(reply,intent,answer,evidence,atSelection){
+    if(intent.topic!=="rescue"||!Object.hasOwn(DeskScope.names,intent.rescueCase))return;
+    const plan=evidence.rescue?.plans?.find(plan=>plan.policy===answer.evidencePolicy);
+    const policy=plan?.policy;
+    const deferred=plan?.deferred?.length > 0 && (intent.orderList==="deferred" ||
+      (intent.metric==="deferred"&&(intent.listIds||intent.missingParts)));
+    const anchor=deferred?"deferred-orders":"changes-title";
+    const inline=policy && atSelection?.rescueCase===intent.rescueCase && atSelection.policy===policy;
+    const params=new URLSearchParams({case:intent.rescueCase});
+    if(policy)params.set("policy",policy);
+    const label=policy?(deferred?"View deferred orders":"View affected orders"):"View scenario in Rescue Desk";
+    const proof=document.createElement("div");
+    proof.className="desk-proof";
+    reply.before(proof);
+    const link=node("a",proof,label);
+    link.href=base+"rescue.html?"+params+(policy?"#"+anchor:"");
+    link.target="_blank";link.rel="noopener noreferrer";
+    if(policy)node("span",proof," · "+policy,"desk-note");
+    if(!inline){
+      link.setAttribute("aria-label",label+" (opens in a new tab)");
+      return;
+    }
+    link.title="Opens the answer’s plan in a new tab if the on-screen selection changed";
+    link.addEventListener("click",event=>{
+      // Keep old evidence reachable without replacing the active comparison.
+      if(selection!==atSelection||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();
       setOpen(false);
       document.querySelector("#affected").open=true;
-      document.querySelector("#changes-title").focus();
+      (document.getElementById(anchor)||document.getElementById("changes-title")).focus();
     });
   }
   function busy(value) {
@@ -405,7 +413,9 @@
       const evidence = await evidenceFor(intent, controller.signal);
       if (active !== controller) return;
       const answer = ScoAssistant.answer(intent, evidence);
-      reply.textContent = answer.text;
+      const elsewhere=answer.status==="answered" && intent.topic==="rescue" &&
+        atSelection && intent.rescueCase!==atSelection.rescueCase;
+      reply.textContent = (elsewhere?"Different scenario from the one on screen. ":"")+answer.text;
       context = DeskScope.retainPopulation(context,answer.context || (intent.reason==="budget-scope" && context?.topic==="calls" ? context : null));
       if (languageMatch) node("p",turn,"API · Interpreted as: "+languageMatch,"desk-source");
       else if (apiScope) node("p",turn,"API · Urgent order scope checked","desk-source");
@@ -413,11 +423,16 @@
       else if (localReading) node("p",turn,"Matched locally: "+localReading,"desk-source");
       else node("p",turn,"Local rules","desk-note");
       if (answer.source) {
-        const footer = node("p", turn, answer.source, "desk-source");
+        const footer = node("div", turn, answer.source, "desk-source");
         if (answer.status === "answered") {
-          for (const [title, target] of sourceLinks(intent, evidence)) {
-            footer.append(" · ");
-            const link = node("a", footer, title);
+          linkRescueEvidence(reply,intent,answer,evidence,atSelection);
+          const links=sourceLinks(intent,evidence);
+          const technical=intent.topic==="rescue" && links.length ? node("details",footer,"","desk-technical"):null;
+          if(technical)node("summary",technical,"Technical evidence (JSON)");
+          for (const [title, target] of links) {
+            const where=technical||footer;
+            if(!technical)where.append(" · ");
+            const link = node("a", where, title);
             if(intent.topic==="rescue")link.textContent+=" · "+target.split("case=")[1];
             if(intent.topic==="receipt")link.textContent+=" · "+intent.rule;
             link.href = base + target;
@@ -425,13 +440,14 @@
             link.rel = "noopener noreferrer";
             link.setAttribute("aria-label", link.textContent + " (opens in a new tab)");
           }
-          focusOrders(intent,answer,atSelection);
         }
       }
-    } catch {
+    } catch (error) {
       if (active === controller) {
         context = DeskScope.retainPopulation(context,null);
-        reply.textContent = "I couldn’t verify the SCO record for this question. Check the source screen or try again.";
+        reply.textContent = error?.name === "AbortError" ? "No answer: the request timed out. Try again in a moment." :
+          (ScoAssistant.failure?.(error?.kind === "data" ? "data" : "transport") ||
+           "I could not verify the SCO record for this question. Check the source screen.");
       }
     } finally {
       clearTimeout(timeout);

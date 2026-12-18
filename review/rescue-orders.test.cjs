@@ -20,7 +20,7 @@ test("deferred follows the evidence, not the supplied number, names or row posit
   "Can you identify the deferred customer orders?"]){
    const reply=ask(q,prior);
    assert.equal(reply.status,"answered",q);
-   assert.match(reply.text,/2 deferred\n.*Shop x.*3 × PART003\n.*Shop y.*7 × PART002/);
+   assert.match(reply.text,/2 deferred\n.*Shop x.*3 × PART003 · x\n.*Shop y.*7 × PART002 · y/);
    assert.doesNotMatch(reply.text,/Shop new|Shop z|five|5 deferred/);
  }
 });

@@ -68,12 +68,33 @@
   // population boundary before an answer can assert coverage.
   function interpret(question, previous = {}, view = null) {
     if (typeof question !== "string" || question.length > 360) return unsupported();
-    const normalized=question.toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g," ").trim();
+    const normalized=Scope.callVerbs(question.toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g," ").trim());
+    // A partial loss has no simulated counterpart. Refuse it before any
+    // reading can mistake it for a whole-lot hold or a lot filter.
+    if(Scope.partialLoss(normalized))return {topic:"unsupported",reason:"condition",partialHold:true,context:{unresolvedStock:true}};
+    const expiry=Scope.expirySubject(normalized,view);
+    if(expiry)return expiry;
+    const relation=Scope.rescueRelation(normalized,previous,view);
+    if(relation?.topic==="unsupported")return relation;
+    if(relation)return Scope.bindPopulation(normalized,previous,relation);
+    // A bare follow-up repeats the previous operation with the operands on
+    // screen, or asks for the subject. It never inherits a stale selection.
+    const follow=Scope.resolveFragment(Scope.fragment(normalized),previous,view);
+    if(follow?.intent)return follow.intent;
+    if(follow?.rewrite){
+      const repeated=interpret(follow.rewrite,previous,view);
+      // Same identification detail as the list first asked for.
+      if(follow.shape==="ids" && repeated.topic==="rescue")
+        return {...repeated,metric:"deferred",listIds:true,changedOrders:false,orderList:null};
+      return repeated;
+    }
     const reading=inventoryReading(normalized,previous,view);
     if(reading)return Scope.bindPopulation(normalized,previous,reading);
     // Resolve only a complete elliptical list question. Extra conditions must
     // go through the full parser unchanged, including negations and actions.
-    const again=/^(?:(?:and )?(?:now,? )?which (?:ones|orders)(?: now| this time)?|¿?(?:y )?(?:ahora,? )?cu[aá]les(?: pedidos)?(?: ahora)?)[?!.]*$/.test(normalized);
+    // Spanish and "which ones" fragments keep their original handling; English
+    // deictic fragments are resolved above by Scope.fragment.
+    const again=/^(?:(?:and )?(?:now,? )?which (?:ones|orders)(?: now| this time)?|¿?(?:y )?(?:ahora,? )?cu[aá]les(?: pedidos)?(?: ahora)?|¿?(?:y )?ahora)[?!.]*$/.test(normalized);
     if(again && previous?.impactCount && !view?.pending)
       return Scope.bindPopulation(normalized,previous,{topic:"rescue",rescueCase:previous.rescueCase,policy:previous.policy,
         changedOrders:true,orderList:"affected",impactList:true,verifyBottleneck:previous.verifyBottleneck});
@@ -204,8 +225,14 @@
         !(prior.topic==="order" && /\bpurchase order delivered on time\b/.test(q)) ||
         /\b(?:did|have (?:we|i|you|they))\b.*\bcall\b/.test(q) ||
         /\b(cause[ds]?|root cause|caused by|reason for)\b.*\b(humidity|excursion|moisture|weather)\b/.test(q)) return unsupported();
+    // The supplier KPI exposes counts and one completed example, never
+    // the identities of the open orders represented by a call group.
+    if(/\b(?:ids?|identifiers?|numbers?)\b/.test(q) && /\b(?:purchase orders?|pos?|orders?)\b/.test(q) &&
+       (/\b(?:purchase|pos?|overdue|suppliers?|vendors?)\b/.test(q) || prior.topic==="calls") &&
+       !/\b(?:deferred|ready|urgent|rescue|completed|received)\b/.test(q))
+      return {topic:"suppliers",openIds:true};
     if (/\bunknown supplier\b/.test(q) || !suppliers.length && /\b(?:supplier|vendor) (?:named |called )?[a-z]+\b/.test(q) &&
-        !/\b(?:supplier|vendor) (?:performance|kpi|report|snapshot|backlog|desk|call|calls|should|is|was|can|has|had|does|do|to|would|with|on)\b/.test(q)) return unsupported();
+        !/\b(?:supplier|vendor) (?:performance|kpi|report|snapshot|backlog|desk|follow[- ]ups?|call|calls|should|is|was|can|has|had|does|do|to|would|with|on)\b/.test(q)) return unsupported();
     if (products.length===0 && /\b(?:sku|product|for)\s+["']?[a-z_-]+\d+\b/.test(q)) return unsupported();
     // The full change grammar already binds the hold event. Its "before"
     // refers to the same simulation's baseline, not a calendar date.
@@ -371,6 +398,10 @@
     else if (stability.wholeStudy || worldMatch || reservedSet || worlds.current || worlds.follow) topic="resilience";
     else if (receiptAlt || /\bsame[- ]input fefo\b/.test(q) || prior.topic==="receipt" && (receiptRisk || baseline || /\bfefo\b/.test(q))) topic="receipt";
     else if (prior.topic==="humidity" && (/\d\s*(?:%|percent\b)/.test(q) || /\b(?:inside|indoor|warehouse reading)\b/.test(q))) topic="humidity";
+    // A percentage described as a reading, figure or measurement is humidity
+    // evidence even without the word "humidity" ("the 80.94% figure").
+    else if (/\d\s*(?:%|percent\b)/.test(q) && /\b(?:rh|reading|figure|value|measured|measurement|indoors?|outdoors?|station|sensor)\b/.test(q) &&
+             !/\b(?:on[- ]time|orders?|suppliers?|vendors?|lots?|units?|share|ready|urgent)\b/.test(q)) topic="humidity";
     else if (explicitCase && (metric || urgent) && !/\bfefo\b/.test(q)) topic="rescue";
     else if (totalStock && (products.length || prior.topic==="lot") && /\b(?:total|stock|inventory|units?|quantity)\b/.test(q)) topic="lot";
     else if (products.length && /\b(?:cutoff|cut-off|fefo|lot selection)\b/.test(q) && !explicitCase) topic="lot";
@@ -443,7 +474,8 @@
       totalStock,requestedUnits,comparePlans,expectedUrgent:urgentCounts[0],urgentPopulation:urgent,
       previousPolicy:plan.other, selectedPolicy:comparePlans ? plan.other : undefined,
       completedLate,receiptRank,
-      previousBudget:topic==="calls" && prior.topic==="calls" && /\b(?:how many more|how many fewer|difference|additional orders)\b/.test(q) ? prior.budget : null,
+      previousBudget:topic==="calls" && prior.topic==="calls" && count(prior.budget) &&
+        (budget!==null && budget!==prior.budget || /\b(?:how many more|how many fewer|difference|additional orders|list change)\b/.test(q)) ? prior.budget : null,
       percent:/\b(?:percentage|percent|share|proportion)\b/.test(q),
       readings,thresholdValue:readings[0],
       comparator:/\bfefo\b/.test(q)?"fefo":/\bguarded\b/.test(q)?"guarded":/\b(?:published|public)\b/.test(q)?"published":frame.last.topic==="receipt" && (facts.methodFollow || frame.last.rule===rule && !frame.pointing) ? frame.last.comparator : null,
@@ -467,6 +499,9 @@
       leastDisruptive:least ||
         (changedOrders && !explicitCase && !!prior.leastDisruptive && !/\b(?:recommended|recommendation|best)\b/.test(q)),
       indoor:/\b(inside|indoors?|indoor|warehouse interior|at the warehouse|right now)\b/.test(q),
+      // Where the reading comes from, versus a value the user supposes.
+      provenance:/\b(?:where|source|sources|come from|comes from|came from|measured|measure|taken|recorded where|station|origin|sensor|when was|when is|how old)\b/.test(q),
+      hypothetical:/\b(?:if|suppose|supposing|assuming|imagine|hypothetical(?:ly)?|would|were|could)\b/.test(q),
       listExpired:/\b(which|identify|list|name)\b.*\b(expired|expire|expiry)\b/.test(q),
       explain:/\b(why|explain|how come|tell me more|where did|source)\b/.test(q),
       alternatives:receiptAlt || /\b(alternatives?|options|least disruptive|what changed|other lot|other one|runner.up|second|comes next|after this|after that|next eligible)\b/.test(q)};
@@ -475,6 +510,7 @@
   function suppliersAnswer(intent, d) {
     const r = d.suppliers;
     if (!r || !list(r.suppliers) || !date(r.asOf)) return;
+    if(intent.openIds)return ["The supplier KPI does not list open purchase order IDs. It reports counts per supplier. The linked example is a completed order received late, not an open order.","Supplier performance · "+r.asOf];
     if (intent.allOpen && !intent.supplier) return ["The KPI counts overdue open orders. It does not give a total for all open orders, including those not yet due.","Supplier performance · "+r.asOf];
     const source = `Supplier performance · ${r.kpi || "SCO KPI"} · ${r.location || "site unspecified"} · ${r.asOf}`;
     if (intent.supplier) {
@@ -526,9 +562,22 @@
     if(count(intent.previousBudget) && d.previousCalls) {
       const before=d.previousCalls.overdueOrdersRepresented;
       if(!count(before))return;
+      const old=d.previousCalls.suppliersToCall;
+      if(list(old)) {
+        const priorRows=old.map(name=>r.suppliers.find(s=>s.name===name));
+        if(new Set(old).size!==old.length || priorRows.some(s=>!count(s?.overdue)) ||
+           priorRows.reduce((n,s)=>n+s.overdue,0)!==before)return;
+      }
       const diff=p.overdueOrdersRepresented-before;
       delta=" Compared with "+intent.previousBudget+" minutes ("+before+" overdue), the new group represents "+
         Math.abs(diff)+(diff>0?" more":diff<0?" fewer":" change in")+" overdue orders.";
+      if(list(old)) {
+        const added=p.suppliersToCall.filter(name=>!old.includes(name));
+        const removed=old.filter(name=>!p.suppliersToCall.includes(name));
+        delta+=added.length||removed.length?
+          " Added: "+(added.join(", ")||"none")+". Removed: "+(removed.join(", ")||"none")+".":
+          " The supplier list is unchanged.";
+      }
     }
     const result = selected.length ? `For ${intent.budget} minutes, the call plan selects ${detail}. It uses ${p.usedMinutes} minutes and covers suppliers representing ${p.overdueOrdersRepresented} open overdue orders.`
       : `No supplier call fits the ${intent.budget}-minute budget.`;
@@ -552,6 +601,17 @@
         intent.location && r.location!==intent.location || intent.snapshot && r.scenarioDate!==intent.snapshot || r.source !== "SCO native inventory" ||
         !string(r.location) || !date(r.scenarioDate) || !date(r.excludeThrough) || !Object.hasOwn(r,"lot")) return;
     const source = `SCO native inventory · ${r.location} · ${r.scenarioDate}`;
+    if(intent.expiry){
+      const days=(Date.parse(intent.expiry)-Date.parse(r.scenarioDate))/86400000;
+      if(!Number.isInteger(days))return;
+      const scope=(intent.implicitYear?"Assuming expiry on ":"Expiry ")+intent.expiry+
+        " at the selected date "+r.scenarioDate+": "+days+" days to expiry. ";
+      const decision=intent.expiry<=r.excludeThrough ?
+        "Not eligible. Expiries through "+r.excludeThrough+" are excluded." :
+        "This clears the expiry cutoff of "+r.excludeThrough+". The date alone cannot establish stock or lot identity.";
+      const next=r.lot?" First eligible lot: "+r.lot.id+" · "+r.lot.quantity+" units, expires "+r.lot.expiresAt.slice(0,10)+".":" No eligible lot was returned.";
+      return [scope+decision+" More than 21 days are required."+next,source];
+    }
     if (intent.recorded) {
       const snap=r.recorded;
       if(!snap || snap.unit!=="Each" || !count(snap.records) || !snap.records ||
@@ -612,8 +672,25 @@
         r.relativeHumidity < 0 || r.relativeHumidity > 100 || r.threshold < 0 || r.threshold > 100 ||
         typeof r.aboveThreshold !== "boolean" || r.aboveThreshold !== (r.relativeHumidity >= r.threshold)) return;
     const label = r.mode === "replay" ? "Historical replay" : "Ingested observation";
-    let text = `${label}: outdoor station ${r.station} recorded ${r.relativeHumidity}% RH, ${r.aboveThreshold ? "at or above" : "below"} the ${r.threshold}% alert threshold.`;
-    if(intent.readings?.length===2 && !intent.indoor) {
+    // Show the reading as the dashboard does. Comparisons keep full precision.
+    const shown=Math.round(r.relativeHumidity*100)/100;
+    const observed=r.observedAt.replace("T"," ").replace(/:00(?:\.0+)?Z$/,"").replace(/Z$/,"")+" UTC";
+    let text = `${label}: outdoor station ${r.station} recorded ${shown}% RH, ${r.aboveThreshold ? "at or above" : "below"} the ${r.threshold}% alert threshold.`;
+    // A value equal to the recorded reading refers to it; it is not a supposition.
+    const single=intent.readings?.length===1 ? Number(intent.readings[0]) : null;
+    const refersToRecord=single!==null && !intent.hypothetical &&
+      (Math.abs(single-shown)<0.006 || Math.abs(single-r.relativeHumidity)<0.006);
+    if(intent.provenance || refersToRecord && intent.indoor) {
+      text=`Source: ${label.toLowerCase()} of an observation from outdoor station ${r.station}, taken ${observed}. `+
+        `It recorded ${shown}% RH, ${r.aboveThreshold ? "at or above" : "below"} the ${r.threshold}% alert threshold. `+
+        "There is no indoor warehouse sensor in this evidence. Check conditions inside the warehouse before acting.";
+      if (r.state === "stale") text += " The observation is stale; current humidity is unknown.";
+      if (r.issue && string(r.issue.uid) && string(r.issue.status)) text += ` Recorded incident ${r.issue.uid}: ${r.issue.status}.`;
+      return [text,`SCO humidity KPI · ${r.observedAt} · ${label}`];
+    }
+    if(refersToRecord) {
+      // fall through to the plain reading below, without a hypothetical clause
+    } else if(intent.readings?.length===2 && !intent.indoor) {
       text="Hypothetical readings: "+intent.readings.map(v=>v+"% "+(v>=r.threshold?"triggers":"does not trigger")+
         " the "+r.threshold+"% alert").join("; ")+". "+text;
     } else if (intent.thresholdValue!=null && !intent.indoor) {
@@ -692,28 +769,21 @@
       `Resilience Engine · ${r.inventory_source} · snapshot ${r.snapshot}`];
   }
 
-  function orderGroups(r,plan,deferredOnly,showIds=false) {
+  function orderGroups(r,plan,deferredOnly) {
     const groups=[];
-    // A customer can have several distinct orders on the same day.
-    const counts=new Map();
-    const labelKey=row=>JSON.stringify([row.customer,row.date]);
-    for (const id of [...plan.deferred,...plan.added]) {
-      const row=r.order_labels?.[id];
-      if (row) counts.set(labelKey(row),(counts.get(labelKey(row))||0)+1);
-    }
     const shortages=new Map((plan.shortages || []).map(s=>[s.order,s.items]));
     for (const [label,ids] of [["deferred",plan.deferred],["newly ready",plan.added]]) {
       if (deferredOnly && label!=="deferred") continue;
       if (!list(ids) || !ids.every(string)) return;
       const heading=ids.length+" "+label;
       if (!ids.length) { groups.push(heading); continue; }
-      const lines=ids.map((id,i)=>{
+      const lines=ids.map(id=>{
         const row=r.order_labels?.[id];
         if (!string(row?.customer) || !date(row.date)) return id;
         const items=Object.entries(shortages.get(id)||{});
         const missing=items.length && items.every(([sku,n])=>string(sku)&&count(n)&&n>0)
           ? " · missing "+items.map(([sku,n])=>n+" × "+sku).join(", ") : "";
-        const reference=showIds || counts.get(labelKey(row))>1 || (!r.best_observed && i<3) ? " · "+id : "";
+        const reference=" · "+id;
         return row.customer+" · "+row.date+missing+reference;
       });
       groups.push(lines.every((line,i)=>line===ids[i]) ? heading+" ("+lines.join(", ")+")"
@@ -758,6 +828,48 @@
     const best = valid.find(p=>p.policy===r.best_observed?.policy);
     const source=`Rescue Desk · SCO stock + demand ${r.demand_commit.slice(0,12)} · scenario date ${d.dashboard?.scenarioDate || "not supplied"}`;
     if (!best && (valid.length || r.best_observed)) return;
+    if(intent.checkSelected){
+      const selected=r.plans.find(p=>p.policy===intent.policy);
+      if(!selected || !r.order_map || !count(selected.units_overallocated))return;
+      const summary=selected.policy+" · "+selected.ready+"/"+r.order_count+" ready, "+
+        selected.retained+"/"+r.protected_ids.length+" urgent protected, "+selected.units_overallocated+" overallocated units.";
+      const matches=best?.policy===selected.policy;
+      const verdict=!best?"Do not approve. No safe plan.":matches?"This is the recommended plan.":
+        "Alternative only. Recommended: "+best.policy+" ("+best.ready+"/"+r.order_count+" ready).";
+      if(intent.checkSelected==="baseline"){
+        const delta=baselineChange(r,selected);
+        if(!delta)return;
+        return [r.name+" · "+selected.policy+". "+delta+" "+verdict+" The comparison includes both the hold and the packing policy.",source,selected.policy];
+      }
+      if(intent.checkSelected==="recommended-plan"){
+        if(!best)return [r.name+": no tested plan keeps all "+r.protected_ids.length+" urgent orders packable, so there is no recommended plan. Do not approve; escalate the shortage. Simulation only.",source,selected.policy];
+        return ["Recommended: "+best.policy+" ("+best.ready+"/"+r.order_count+" ready, "+best.retained+"/"+r.protected_ids.length+
+          " urgent protected, "+best.units_overallocated+" overallocated units). Rule: the most orders ready among plans that keep every urgent order; ties favor fewer deferrals. "+
+          (matches?"It is the plan on screen.":"On screen: "+selected.policy+" ("+selected.ready+"/"+r.order_count+" ready), for comparison only.")+" Simulation only.",source,selected.policy];
+      }
+      if(intent.checkSelected==="safety"){
+        // "Safe" has one meaning here: every original urgent order stays
+        // packable and no unit is promised twice. It is not a dispatch approval.
+        const safe=selected.retained===r.protected_ids.length && selected.units_overallocated===0;
+        const head=safe?"Yes, within the simulation: ":"No. ";
+        const why=safe?"All "+r.protected_ids.length+" urgent orders stay packable and no unit is overallocated.":
+          (r.protected_ids.length-selected.retained)+" of "+r.protected_ids.length+" urgent orders would not be packable.";
+        return [head+r.name+" · "+summary+" "+why+" "+verdict+" Simulation only. No dispatch authorized.",source,selected.policy];
+      }
+      if(intent.checkSelected==="relation" || intent.checkSelected==="recommendation"){
+        // Always name both policies; keep the selected one as the context.
+        const mine="Your selection: "+selected.policy+" ("+selected.ready+"/"+r.order_count+" ready, "+
+          selected.retained+"/"+r.protected_ids.length+" urgent protected).";
+        if(!best)return [r.name+". "+mine+" There is no recommended plan in this scenario: no tested plan keeps all "+
+          r.protected_ids.length+" urgent orders packable. Do not approve; escalate the shortage. Simulation only.",source,selected.policy];
+        const recommended="Recommended: "+best.policy+" ("+best.ready+"/"+r.order_count+" ready, "+
+          best.retained+"/"+r.protected_ids.length+" urgent protected).";
+        const lead=intent.plainAnswer===false?"":(matches?"Yes. ":"No. ");
+        return [lead+r.name+". "+mine+" "+recommended+" "+(matches?"They are the same plan.":"They are different plans.")+
+          " Simulation only.",source,selected.policy];
+      }
+      return [r.name+" · "+summary+" "+verdict+" Simulation only. No dispatch authorized.",source,selected.policy];
+    }
     if(intent.rank){
       const field=intent.rankField;
       if(!["ready","retained"].includes(field) || !["most","fewest"].includes(intent.rank))return;
@@ -880,13 +992,13 @@
         const missing=r.protected_ids.filter(id=>!ids.includes(id));
         if(missing.length+plan.retained!==r.protected_ids.length || !list(plan.missing_urgent) ||
            missing.length!==plan.missing_urgent.length || missing.some(id=>!plan.missing_urgent.includes(id)))return;
-        const affected=orderGroups(r,plan,true,true);
+        const affected=orderGroups(r,plan,true);
         if(!affected)return;
         return [warning+r.name+" · "+plan.policy+". "+plan.retained+"/"+r.protected_ids.length+
           " urgent protected. "+missing.length+" urgent orders at risk (IDs):\n"+missing.join("\n")+
           "\nCompared with the baseline (groups may overlap):\n"+affected+"\nSimulation only.",source,plan.policy];
       }
-      const groups=orderGroups(r,plan,intent.orderList==="deferred",intent.impactList);
+      const groups=orderGroups(r,plan,intent.orderList==="deferred");
       if (!groups) return;
       return [warning+r.name+" · "+plan.policy+".\n"+groups+"\n"+
         plan.ready+"/"+r.order_count+" ready · "+plan.retained+"/"+r.protected_ids.length+
@@ -949,8 +1061,21 @@
 
   const handlers={calls:callsAnswer,suppliers:suppliersAnswer,order:orderAnswer,dashboard:dashboardAnswer,
     lot:lotAnswer,humidity:humidityAnswer,resilience:resilienceAnswer,rescue:rescueAnswer,receipt:receiptAnswer};
+  // One wording per failure kind, shared by the page and the tests.
+  // data: records arrived but lack or contradict what the answer needs.
+  // transport: SCO could not be reached or returned an error. Only this
+  // kind suggests retrying; retrying a data gap returns the same gap.
+  function failure(kind) {
+    if (kind==="transport") return "I could not reach the SCO records (connection or server error), so nothing was answered. Try again in a moment.";
+    return "The SCO records I received do not contain what this answer needs, or they disagree with each other. This is a data gap, not a connection error, so retrying will not change it. Check the source view for what is available.";
+  }
   function answerTurn(intent,evidence={}) {
     const limits={...Scope.limits,
+      "partial-hold":"Rescue Desk simulates whole lot holds only. A partial loss needs a separate calculation. Choose one critical lot, every PART001 lot or a lot with a substitute.",
+      "safety-scope":"“It” could mean the plan on screen or the hypothetical shortage you just asked about. Ask “Is the selected plan safe?” for the plan on screen, or select that scenario in Rescue Desk first. Neither answer authorizes dispatch.",
+      "select-on-screen":"I cannot change the plan selected on screen. The desk is read-only. Choose a plan under Tested plans in Rescue Desk, then ask again.",
+      "relation-scope":"I can compare the plan you selected with the recommended plan for the scenario on screen, but not under an extra condition. Ask without the condition, or set up that scenario in Rescue Desk first.",
+      "follow-scope":"That follow-up needs a subject I can carry over. Ask it in full, for example “Which orders are deferred under the selected option?” or “Who should I call in 10 minutes?”",
       "inventory-scope":"I can check the SCO snapshot, not live inventory. Which do you need for one PART code: the recorded total or the first eligible lot?",
       "date-scope":"Apply the requested date in Lots, then ask about the displayed result without a date. I cannot substitute another snapshot.",
       forecast:"The humidity record is an observation, not a forecast. I cannot predict future humidity.",
@@ -966,6 +1091,7 @@
       clarify:"Please specify a PART code and quantity, or the shortage scenario and plan you want to check.",
       "apply-lookup":"Run the lot lookup first to confirm the product, warehouse and date."
     };
+    if(intent?.partialHold && intent.reason==="condition")return {status:"unsupported",context:intent.context,source:"",text:limits["partial-hold"]};
     if (intent?.projection)return {status:"unsupported",context:Object.freeze({topic:"lot",product:intent.projection.product,
       expiryPreview:Object.freeze({...intent.projection})}),source:"",text:Scope.dateNotice(intent.projection)};
     if (Object.hasOwn(limits,intent?.reason)) return {status:"unsupported",context:intent.context??null,source:"",text:limits[intent.reason]};
@@ -986,7 +1112,7 @@
         text:"This desk is read-only. I cannot change inventory or orders, make or schedule calls, close incidents or reserve stock. I can check the current lot or compare a simulated shortage."};
     }
     if (!intent || !Object.hasOwn(handlers,intent.topic)) return {status:"unsupported",context:null,source:"",
-      text:"I can explain warehouse evidence about suppliers, lot selection, humidity, rescue plans and dispatch receipts. I cannot support that request with those records."};
+      text:"I can explain warehouse evidence about suppliers, lot selection, humidity, rescue plans and dispatch receipts. I cannot support that request with those records. Try “Which suppliers should I call in 20 minutes?” or “What is the next eligible lot for PART004?”"};
     let result;
     if(intent.verifyBottleneck){
       const {rescue:r,preparation:p}=evidence;
@@ -1024,8 +1150,7 @@
        evidence.rescue.plans.filter(p=>p.ready===intent.readyTarget).length!==1)
       return {status:"unsupported",context:null,source:"",text:Scope.limits["plan-id"]};
     try { result=handlers[intent.topic](intent,evidence); } catch { result=undefined; }
-    if (!result) return {status:"unavailable",context:null,source:"",
-      text:"I could not verify the records needed for that answer. Check the source view and try again."};
+    if (!result) return {status:"unavailable",context:null,source:"",text:failure("data")};
     const prefix=intent.additionalLots?"One critical lot plus "+intent.additionalLots+" others matches all "+evidence.rescue.held.length+" held PART001 lots in the simulation. ":"";
     return {status:"answered",text:prefix+result[0],source:result[1],context:Scope.remember(intent,result[2]),
       ...(result[2] ? {evidencePolicy:result[2]} : {})};
@@ -1041,7 +1166,7 @@
     if(!carry)return result;
     return {...result,context:Object.freeze({...(result.context||carry),population:"altered"})};
   }
-  const api=Object.freeze({interpret,answer});
+  const api=Object.freeze({interpret,answer,failure});
   if (typeof module!=="undefined" && module.exports) module.exports=api;
   else root.ScoAssistant=api;
 })(globalThis);

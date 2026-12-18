@@ -28,10 +28,22 @@ async function load() {
     const rival = (plans.guarded || plans.published).metrics;
     el('ready').textContent = chosen.complete_orders;
     el('protected').textContent = body.reference.protected_ids.length;
-    el('risk').textContent = rival.remaining_at_risk - chosen.remaining_at_risk;
+    const fewer = rival.remaining_at_risk - chosen.remaining_at_risk;
+    el('risk').textContent = fewer;
+    // Give the difference its scale: a few units out of a large at-risk pool.
+    el('risk-scale').textContent = rival.remaining_at_risk > 0 ?
+      '('+(100*Math.abs(fewer)/rival.remaining_at_risk).toFixed(2)+'% of the '+rival.remaining_at_risk.toLocaleString('en-US')+' units it leaves at risk)' : '';
     el('decision').textContent = 'Order '+body.target+' can be completed if the PART001 lot arrives on December 11 with the stated January 13 expiry.';
-    el('basis').textContent = 'Before the receipt, '+body.reference.before_ids.length+' orders were already covered under this rule. The recommended Chronos plan keeps all of them.';
-    el('trade').textContent = rule === 'inclusive' ? 'The 147-order alternative drops one previously covered order: '+plans.chronos_96_only.metrics.lost_prior.join(', ')+'.' : 'Chronos and guarded RushProof cover the same number of orders. Chronos uses more units from lots in the risk window.';
+    const before = body.reference.before_ids.length, reserved = body.reference.protected_ids.length;
+    el('basis').textContent = 'Before the receipt, '+before+' orders were already covered under this rule. The recommended Chronos plan keeps all of them.'+
+      (before > reserved ? ' Of these, '+reserved+' are the original reservations, kept with identical lot quantities in every plan; the other '+(before-reserved)+' were also covered before the receipt under this rule.' :
+       before === reserved ? ' They are the '+reserved+' original reservations, kept with identical lot quantities in every plan.' : '');
+    const alternative = plans.chronos_96_only?.metrics;
+    el('trade').textContent = rule === 'inclusive' && alternative ?
+      'The '+alternative.complete_orders+'-order alternative drops '+(alternative.lost_prior.length===1?'one previously covered order: ':alternative.lost_prior.length+' previously covered orders: ')+alternative.lost_prior.join(', ')+'.' :
+      chosen.complete_orders === rival.complete_orders ?
+        'Chronos and '+(plans.guarded?'guarded RushProof':'RushProof')+' cover the same number of orders. Chronos draws more units from lots in the risk window, so '+Math.abs(fewer)+' fewer units are left at risk.' :
+        'Chronos covers '+chosen.complete_orders+' orders against '+rival.complete_orders+'.';
     const rows = el('rows');
     rows.replaceChildren();
     for (const key of ['chronos','guarded','published','fefo','chronos_96_only']) {

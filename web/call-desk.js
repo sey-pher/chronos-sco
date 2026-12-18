@@ -38,6 +38,15 @@ if (typeof document !== "undefined" && document.getElementById("calculate-calls"
     document.dispatchEvent(new CustomEvent("call-selection", {detail:minutes}));
   }
   let version = 0;
+  // The last plan shown, so the next comparison can name what changed.
+  let shown = null;
+  function changes(plan, minutes) {
+    if (!shown || shown.minutes === minutes) return "";
+    const added = plan.suppliersToCall.filter(name => !shown.names.includes(name));
+    const removed = shown.names.filter(name => !plan.suppliersToCall.includes(name));
+    if (!added.length && !removed.length) return ` Same suppliers as with ${shown.minutes} min.`;
+    return ` Compared with ${shown.minutes} min: added ${added.join(", ") || "none"}; removed ${removed.join(", ") || "none"}.`;
+  }
   select.addEventListener("change", () => {
     version++;
     publishBudget(null);
@@ -58,8 +67,9 @@ if (typeof document !== "undefined" && document.getElementById("calculate-calls"
       if (request !== version) return;
       const plan = chooseCalls(kpi.suppliers, scenario.minutesBySupplier, minutes);
       output.textContent = plan.suppliersToCall.length
-        ? `${plan.suppliersToCall.join(" · ")}. ${plan.usedMinutes} min of ${minutes} available. These suppliers account for ${plan.overdueOrdersRepresented} open overdue orders.`
+        ? `${plan.suppliersToCall.join(" · ")}. ${plan.usedMinutes} min of ${minutes} available. These suppliers account for ${plan.overdueOrdersRepresented} open overdue orders.${changes(plan, minutes)} A group, not a calling order.`
         : "No call fits the selected budget.";
+      shown = {minutes, names: plan.suppliersToCall.slice()};
       publishBudget(minutes);
     } catch {
       if (request === version) output.textContent = "The supplier KPI and scenario must agree. Check the data and try again.";

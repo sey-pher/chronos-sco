@@ -152,8 +152,13 @@ tbody tr:hover{background:var(--s2)}
 .desk-actions{display:contents}
 .desk-actions button:first-child{grid-row:2;justify-self:start}
 .desk-send{grid-area:2/2;white-space:nowrap}
-@media(min-width:1181px){body.chatting main{margin-right:var(--desk)}}
-@media(max-width:1180px){body.chatting{overflow:hidden}}
+body.chatting:not(.chat-modal) main{margin-right:var(--desk)}
+body.chat-modal{overflow:hidden}
+#desk-backdrop{position:fixed;inset:0;z-index:8;background:#04060cb3;cursor:pointer}
+.desk-proof{margin:5px 0;font-size:13px;font-weight:650}
+.desk-technical{margin-top:3px}
+.desk-technical summary{width:fit-content;cursor:pointer}
+.desk-technical a{display:block;width:fit-content}
 @container(max-width:940px){
  .overview,.details-grid{grid-template-columns:minmax(0,1fr)}
  [aria-labelledby=supplier-title]{grid-row:auto}
@@ -202,3 +207,75 @@ tbody tr:hover{background:var(--s2)}
 }
 @media(max-width:400px){.readonly{display:none}#desk-launch{margin-left:auto;grid-column:3}.rail a{font-size:10px}}
 @media(max-height:550px){.desk-note{display:none}#desk-panel{gap:5px;padding:8px}#desk-context{padding:3px 6px}}
+
+
+/* Handover editor lives outside the dashboard layout. Print only its verified sheets. */
+#shift-editor{padding:0;width:min(1140px,96vw);max-width:none;max-height:94dvh;color:var(--text);background:var(--s1);border:1px solid var(--line2);border-radius:16px}
+#shift-editor[open]{display:flex;flex-direction:column}
+#shift-editor::backdrop{background:#04060cd9}
+.sr-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 20px;border-block:1px solid var(--line)}
+#shift-heading{font-size:20px;margin-right:auto}
+#shift-message{flex:1 1 270px;color:var(--t2);font-size:13px}
+.sr-editor-body{display:grid;grid-template-columns:335px minmax(0,1fr);overflow:auto}
+.sr-settings{padding:18px;font-size:13px}
+.sr-settings p,#shift-list small{color:var(--t2)}
+.sr-settings>label{display:block;margin-top:12px}
+.sr-settings select{display:block;margin-top:5px;width:100%}
+#shift-list{padding:0;margin:12px 0}
+#shift-list li,#shift-list label{display:flex;align-items:center;gap:6px}
+#shift-list li{border-bottom:1px solid var(--line);padding:9px 0}
+#shift-list label{flex:1;cursor:pointer}
+#shift-list input{flex:none;width:17px;height:17px;min-height:0;accent-color:var(--accent);cursor:pointer;margin:0 6px 0 0}
+#shift-list small{display:block;font-size:12px}
+#shift-list button{font-size:17px;padding:4px;width:34px}
+#shift-editor :disabled{cursor:default;opacity:.5}
+#shift-pages{padding:20px;background:var(--bg);overflow:auto;max-height:72dvh}
+#shift-pages:empty{display:grid;place-items:center;min-height:170px}
+#shift-pages:empty::after{content:"Your report preview will appear here.";font-size:14px;color:var(--t2)}
+#shift-paper{display:none}
+.sr-sheet{color-scheme:light;background:white;color:#192437;max-width:186mm;margin:auto;padding:5%;font:13px/1.35 Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sr-sheet+.sr-sheet{margin-top:20px}
+.sr-head{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #4948ac;padding-bottom:10px;color:#41419c;font:bold 12px/1.3 Arial,sans-serif;letter-spacing:1.5px;white-space:pre-wrap}
+.sr-sheet h3{margin:14px 0 4px;font-size:22px;letter-spacing:-.4px}
+.sr-sheet p{color:#45546d;font-size:12px;line-height:1.4;margin:4px 0}
+.sr-card{margin-top:16px;border:1px solid #b8c2d1;border-radius:8px;padding:14px 16px;break-inside:avoid}
+.sr-card h4{font-size:16px;margin:0 0 9px;color:#35358b;white-space:pre-wrap}
+.sr-card small{display:block;margin-top:10px;color:#48576a;font-size:11px}
+.sr-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:8px}
+.sr-stats div{border-left:2px solid #7473cd;padding-left:9px}
+.sr-stats span{display:block;font-size:12px;color:#495367}
+.sr-stats strong{display:block;font-size:19px}
+.sr-card progress{accent-color:#514fa9;width:100%;height:8px}
+.sr-card table{font:12px/1.3 Arial,sans-serif;margin:6px 0 0;width:100%;border-collapse:collapse}
+.sr-card th,.sr-card td{color:#192437;border:0;border-bottom:1px solid #dce1ea;padding:4px 3px;text-align:right;font-size:12px}
+.sr-card th{color:#45546d;font-weight:bold}
+.sr-card :is(th,td):first-child{text-align:left}
+.sr-card tbody tr:hover{background:#f2f4ff}
+@media screen and (max-width:850px){
+ .sr-head{font-size:10px;letter-spacing:.6px}
+ .sr-head span{white-space:nowrap;flex-shrink:0}
+ .sr-sheet h3{font-size:16px}
+ .sr-sheet{padding:14px}
+ .sr-card h4{font-size:14px}
+ .sr-editor-body{display:block}
+ #shift-pages{max-height:none;overflow:visible;padding:10px}
+ .sr-toolbar{padding:9px 11px;gap:6px}
+ .sr-toolbar button{font-size:13px;padding:7px 10px}
+ .sr-card{padding:10px}
+ .sr-stats strong{font-size:15px}
+ .sr-card table{table-layout:fixed}
+ .sr-card th:first-child{width:37%}
+ .sr-card th:nth-child(3):last-child{width:39%}
+ .sr-card td:last-child{overflow-wrap:anywhere}
+ .sr-card td,.sr-card th{font-size:11px}
+}
+@media print{
+ @page shift{size:A4 portrait;margin:12mm}
+ #shift-paper{page:shift;color:#192437}
+ #shift-paper tbody tr:hover{background:transparent}
+ body:has(>#shift-paper:not(:empty)),html:has(#shift-paper:not(:empty)){display:block!important;background:white!important;overflow:visible!important;margin:0!important;padding:0!important;height:auto!important;color-scheme:light}
+ body:has(>#shift-editor[open])>:not(#shift-paper),#shift-editor::backdrop{display:none!important}
+ #shift-paper:not(:empty){display:block;print-color-adjust:exact}
+ #shift-paper .sr-sheet{padding:0;margin:0;max-width:none}
+ #shift-paper .sr-sheet+.sr-sheet{break-before:page}
+}

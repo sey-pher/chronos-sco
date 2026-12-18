@@ -198,7 +198,65 @@
             context:scope.alteredContext(previous)};
   }
 
-  const api=Object.freeze({populationProjection,reconcilePopulation,project,candidates,accepted,asksAboutPastCalls,localReading});
+  // Pure part of the browser resolver, shared by the page and the tests.
+  // The page adds only transport: the catalog fetch and the optional selector.
+  // Returns {intent} when the reading is final, {needsCatalog:true} when the
+  // static catalog must be read first, or the operands for the selector call.
+  function resolveLocal(question, previous, screen, env) {
+    const {view=null, lotTouched=false, catalog=null, interpret}=env||{};
+    if (typeof interpret!=="function") throw new TypeError("interpret is required");
+    const parse=q=>interpret(q,previous,screen);
+    let local=parse(question);
+    if (view==="index" && !screen && (lotTouched || !/\bPART\d+\b/i.test(question)) && (local.topic==="lot" || local.breakdown || local.reason==="lot-scope"))
+      return {intent:{topic:"unsupported",reason:"apply-lookup"}};
+    if (asksAboutPastCalls(question,previous) &&
+        (local.topic==="calls" || /\b(?:outreach|calls?|calling|called|phoned?|contacted)\b/i.test(question)))
+      return {intent:{topic:"unsupported",reason:"call-history"}};
+    // Consult the semantic selector before an apparent local success can
+    // bypass it. No provider path for writes, unrelated queries or pending UI.
+    const population=view==="rescue" && !!screen && !screen.pending &&
+      (local.topic==="rescue" || ["population-scope","population"].includes(local.reason)) &&
+      populationProjection(question,previous);
+    if (!population && (local.reason || screen?.pending || local.recorded)) return {intent:local};
+    const known=local.topic!=="unsupported";
+    // Keep a verified local interpretation for explicit call-planning questions.
+    const plan=/^which (?:partners|suppliers) (?:merit|are worth) outreach (?:in|within) (ten|twenty|thirty) minutes[?!.]?$/i.exec(question.trim().replace(/\s+/g," "));
+    if (plan && !known) {
+      const minutes={ten:10,twenty:20,thirty:30}[plan[1].toLowerCase()];
+      local={...interpret("Who should I call in "+minutes+" minutes?",previous),localCallPlan:true};
+    }
+    const projection=population || project(question, previous);
+    if (!projection) return {intent:local};
+    // Keep the original reading intact on abstention, mismatch or transport error.
+    // Never use a reduced projection to replace a different verified operation.
+    function compatible(option) {
+      if (!known) return true;
+      const canonical=parse(option.question);
+      if (canonical.topic!==local.topic) return false;
+      // The label establishes a budget, never who to call or which details to show.
+      if (local.topic==="calls") return local.budget===canonical.budget;
+      return JSON.stringify(canonical)===JSON.stringify(local);
+    }
+    if (!population) {
+      if (!catalog) return {needsCatalog:true,intent:local};
+      if (!candidates(projection,catalog).some(id=>accepted(projection,catalog,id) && compatible(catalog.options[id])))
+        return {intent:local};
+      // This fallback uses the same validated intent and evidence pipeline.
+      // It never replaces a local refusal or changes what leaves the browser.
+      const fallback=localReading(question,previous,catalog);
+      if(fallback && local.topic==="unsupported" && !local.reason){
+        const resolved=parse(fallback.question);
+        if(resolved.topic===(fallback.topic==="context"?previous?.topic:fallback.topic)){
+          if (resolved.topic==="lot" && view==="index" && !screen && lotTouched)
+            return {intent:{topic:"unsupported",reason:"apply-lookup"}};
+          local={...resolved,localReading:fallback.question};
+        }
+      }
+    }
+    return {intent:local,projection,population,known,compatible,parse};
+  }
+
+  const api=Object.freeze({resolveLocal,populationProjection,reconcilePopulation,project,candidates,accepted,asksAboutPastCalls,localReading});
   if (typeof module!=="undefined" && module.exports) module.exports=api;
   else root.DeskLanguage=api;
 })(globalThis);

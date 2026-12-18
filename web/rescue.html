@@ -32,10 +32,11 @@
   <div class="stats">
     <div>Orders ready<strong id="after"></strong></div>
     <div>Urgent orders ready<strong id="urgent"></strong></div>
-    <div>Deferred from base<strong id="lost"></strong><a id="to-changes" href="#changes-title">See orders</a></div>
+    <div><span title="Orders ready in the base plan before the hold that are not ready in this plan">Deferred vs base plan</span><strong id="lost"></strong><a id="to-changes" href="#changes-title">See orders</a></div>
     <div>Overallocated units<strong id="over"></strong></div>
   </div>
-  <p class="hint"><span id="stock"></span> · Before hold <b id="before"></b> · Newly ready <b id="gained"></b></p>
+  <p class="hint"><span id="stock"></span> · Base plan before the hold <b id="before"></b> · Newly ready <b id="gained"></b></p>
+  <p class="hint" id="base-note"></p>
   <p id="reason"></p>
 </section>
 <fieldset class="panel-card compare"><legend class="sr">Inspect a tested plan</legend>

@@ -27,7 +27,7 @@
 <a href="/api/chronos-sco/v1/dispatch.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h14v20l-4-3-3 3-3-3-4 3z M9 7h6 M9 12h6"/></svg>Receipts</a>
 <p>Chronos reads SCO and simulates plans. It never reserves stock or ships an order.</p>
 </nav>
-<main id="workspace" tabindex="-1"><div class="intro"><div><h1 id="today">Today</h1><p>What needs a decision before packing starts, then the numbers behind it.</p></div></div>
+<main id="workspace" tabindex="-1"><div class="intro"><div><h1 id="today">Today</h1><p>What needs a decision before packing starts, then the numbers behind it.</p></div><button type="button" class="btn" aria-haspopup="dialog" id="shift-open">Create shift report</button></div>
 <p id="panel-status" role="status">Reading inventory and business metrics…</p>
 <div class="overview">
 <section class="panel-card attention"><h2>Needs attention</h2>
@@ -76,14 +76,14 @@
           <p class="hint">Counts orders fully received by their requested date. Open overdue orders are shown separately.</p>
           <div class="panel-table-wrap">
             <table class="panel-table">
-              <thead><tr><th scope="col">Supplier</th><th scope="col">On time</th><th scope="col">Open overdue</th><th scope="col">Order detail</th></tr></thead>
+              <thead><tr><th scope="col">Supplier</th><th scope="col">On time</th><th scope="col">Open overdue</th><th scope="col">Late delivery example</th></tr></thead>
               <tbody id="supplier-rows"></tbody>
             </table>
           </div>
           <p class="hint" id="supplier-source"></p>
           <details class="panel-order">
             <summary>Plan supplier calls</summary>
-            <p>Which suppliers cover the most open overdue orders in the time available? Call durations are a synthetic planning scenario.</p>
+            <p>Which suppliers cover the most open overdue orders in the time available? The plan picks a group, not a calling order, so a larger budget can swap suppliers. Call durations are a synthetic planning scenario.</p>
             <label for="call-budget">Available minutes</label>
             <select id="call-budget"><option>10</option><option selected>20</option><option>30</option></select>
             <button type="button" class="panel-order-button" id="calculate-calls">Compare call options</button>
@@ -196,6 +196,31 @@
   <a href="dispatch.html">Compare a receipt with RushProof</a>
 </div>
 <p class="hint" id="snapshot"></p></main>
+<dialog id="shift-editor" aria-labelledby="shift-heading">
+  <div class="sr-toolbar">
+    <h2 id="shift-heading">Shift report</h2>
+    <button id="shift-close" type="button" aria-label="Close shift report">Close</button>
+  </div>
+  <div class="sr-editor-body">
+    <div class="sr-settings">
+      <p>Choose sections and use the arrows to set the reading order. Three sections fit on each page.</p>
+      <ol id="shift-list"></ol>
+      <label>Simulated hold<select id="shift-case">
+        <option value="critical">One critical PART001 lot</option>
+        <option value="no-impact">A lot with a substitute</option>
+        <option value="severe">Every PART001 lot (stress test)</option>
+      </select></label>
+      <label>Call budget<select id="shift-minutes"><option value="10">10 minutes</option><option value="20" selected>20 minutes</option><option value="30">30 minutes</option></select></label>
+    </div>
+    <div id="shift-pages" tabindex="-1" aria-label="Print preview" role="region"></div>
+  </div>
+  <div class="sr-toolbar">
+    <p id="shift-message" role="status"></p>
+    <button type="button" id="shift-preview">Preview report</button>
+    <button type="button" id="shift-print" class="primary" disabled>Print / Save PDF</button>
+  </div>
+</dialog>
+
 <script defer src="/api/chronos-sco/v1/sco-assistant.js"></script>
 <script defer src="/api/chronos-sco/v1/desk-language.js"></script>
 <script defer src="/api/chronos-sco/v1/desk-ui.js"></script>

@@ -10,6 +10,17 @@ function notifyDesk(trial){
   window.chronosRescueSelection=detail;
   document.dispatchEvent(new CustomEvent("rescue-selection",{detail}));
 }
+function deferredNote(data, trial) {
+  const definition = 'Deferred counts orders ready in the base and not in this plan.';
+  if (data.plans.length < 2) return definition;
+  const ids = new Set(trial.deferred);
+  const same = data.plans.every(plan =>
+    plan.deferred.length === ids.size && new Set(plan.deferred).size === ids.size && plan.deferred.every(id => ids.has(id)));
+  if (!same) return definition + ' Deferred order IDs differ across the tested policies.';
+  if (!ids.size) return 'None of the ' + data.plans.length + ' tested policies defers a previously ready order.';
+  return 'The same ' + ids.size + (ids.size === 1 ? ' order is' : ' orders are') +
+    ' deferred under all ' + data.plans.length + ' tested policies.';
+}
 function renderPlan(data, trial){
   const total=data.order_count, target=data.protected_ids.length;
   const missing=new Set(trial.missing_urgent);
@@ -26,6 +37,9 @@ function renderPlan(data, trial){
     unchanged?'Recommended. The same orders remain packable, but lot assignments may change.':
     'Recommended. All original urgent orders remain packable.');
   put('before',data.baseline_ready+' / '+total);
+  put('base-note',unchanged&&recommended?'Same orders ready as the base plan (protect urgent orders, before the hold).':
+    'Base plan: protect urgent orders, before the hold ('+data.baseline_ready+'/'+total+' ready). '+
+    deferredNote(data,trial));
   put('after',trial.ready+' / '+total);
   put('urgent',trial.retained+' / '+target);
   put('gained',trial.added.length);
@@ -41,7 +55,9 @@ function renderPlan(data, trial){
   for(const [title,ids] of groups) {
     if(!ids.length) continue;
     const section=document.createElement('article');
-    section.append(el('h4',title+' ('+ids.length+')'));
+    const heading=el('h4',title+' ('+ids.length+')');
+    if(!rows.length&&trial.deferred.length){heading.id='deferred-orders';heading.tabIndex=-1;}
+    section.append(heading);
     const list=document.createElement('ul');
     for(const id of ids){
       const src=data.order_labels[id], item=document.createElement('li');
@@ -60,10 +76,20 @@ function renderPlan(data, trial){
   explain(data,trial,recommended);
   notifyDesk(trial);
 }
-byId('case').addEventListener('change',()=>{byId('result').hidden=true;notifyDesk(null);put('status','New example selected. Try it to compare plans.');});
+// The page address records what is on screen (scenario and plan), so a
+// reload or Back restores the same comparison. It never stores results.
+let restorePlan=null, requestedPolicy=null;
+function saveState(caseValue,planIndex){
+  const url=new URL(window.location.href);
+  url.searchParams.delete('case');url.searchParams.delete('plan');url.searchParams.delete('policy');
+  if(caseValue){url.searchParams.set('case',caseValue);if(Number.isInteger(planIndex))url.searchParams.set('plan',String(planIndex));}
+  window.history.replaceState(window.history.state,'',url);
+}
+byId('case').addEventListener('change',()=>{byId('result').hidden=true;notifyDesk(null);saveState(null);put('status','New example selected. Try it to compare plans.');});
 byId('form').addEventListener('submit',async e=>{
   e.preventDefault();
   const button=byId('run'), select=byId('case'), pane=byId('result');
+  const evidencePolicy=requestedPolicy;requestedPolicy=null;
   button.disabled=select.disabled=true; pane.hidden=true;
   options.disabled=true;
   notifyDesk(null);
@@ -83,10 +109,18 @@ byId('form').addEventListener('submit',async e=>{
     put('demand','CrunchCo · '+data.order_count+' open orders');
     const matrix=orderMatrix(data);
     drawMatrix(data,matrix);
+    const restored=Number.isInteger(restorePlan) && data.plans[restorePlan] ? data.plans[restorePlan] : null;
+    restorePlan=null;
+    const evidencePlan=evidencePolicy===null ? null : data.plans.find(plan=>plan.policy===evidencePolicy);
+    if(evidencePolicy!==null&&!evidencePlan){
+      put('status','The plan from this evidence link is unavailable. Try the scenario to inspect the available plans.');
+      return;
+    }
+    const initial=evidencePlan||restored||first;
     const choices=data.plans.map((p,i)=>{
       const label=document.createElement('label');label.className='choice';
-      const radio=document.createElement('input');radio.type='radio';radio.name='policy';radio.value=String(i);radio.checked=p===first;
-      radio.addEventListener('change',()=>renderPlan(data,p));
+      const radio=document.createElement('input');radio.type='radio';radio.name='policy';radio.value=String(i);radio.checked=p===initial;
+      radio.addEventListener('change',()=>{renderPlan(data,p);saveState(select.value,i);});
       const caption=document.createElement('span');
       caption.append(radio,el('strong',p.policy));
       if(ok&&p===first)caption.append(el('small','Recommended'));
@@ -98,10 +132,16 @@ byId('form').addEventListener('submit',async e=>{
       return label;
     });
     byId('choices').replaceChildren(...choices);
-    renderPlan(data,first);
+    renderPlan(data,initial);
     pane.hidden=false;
-    put('status',data.name+' · Calculated from SCO stock and the CrunchCo demand snapshot. Commit '+data.demand_commit.slice(0,12)+'.');
-  }catch{put('status','The comparison could not be calculated. No plan is shown; try again.');}
+    if(evidencePlan && ['#changes-title','#deferred-orders'].includes(window.location.hash)){
+      byId('affected').open=true;
+      (byId(window.location.hash.slice(1))||byId('changes-title')).focus();
+    }
+    saveState(select.value,data.plans.indexOf(initial));
+    put('status',data.name+' · Calculated from SCO stock and the CrunchCo demand snapshot. Commit '+data.demand_commit.slice(0,12)+'.'+
+      (restored&&restored!==first?' Restored the plan you had selected.':''));
+  }catch{restorePlan=null;put('status','The comparison could not be calculated. No plan is shown; try again.');}
   finally{button.disabled=select.disabled=options.disabled=false;}
 });
 
@@ -197,14 +237,18 @@ scenario.labels[0].classList.add('sr');
 scenario.addEventListener('change',syncChoices);
 byId('to-changes').addEventListener('click',()=>{byId('affected').open=true;});
 
-// A submit before this script loaded used the form's native GET.
+// A submit before this script loaded used the form's native GET. The same
+// address, written by saveState, also restores a comparison after reload/Back.
 const entryUrl = new URL(window.location.href);
 const submittedCase = entryUrl.searchParams.get('case');
+const submittedPlan = entryUrl.searchParams.get('plan');
 if (Array.from(byId('case').options).some(option => option.value === submittedCase)) {
   byId('case').value = submittedCase;
   syncChoices();
-  entryUrl.searchParams.delete('case');
-  window.history.replaceState(window.history.state, '', entryUrl);
+  restorePlan = /^[0-9]$/.test(submittedPlan || '') ? Number(submittedPlan) : null;
+  requestedPolicy=entryUrl.searchParams.get('policy');
   byId('form').requestSubmit();
+} else if (entryUrl.searchParams.has('case') || entryUrl.searchParams.has('plan')) {
+  saveState(null);
 }
 syncChoices();
