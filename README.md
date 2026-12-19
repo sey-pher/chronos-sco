@@ -31,6 +31,7 @@ No chat is needed for this walkthrough.
 | Embedded Python | [SamPlan.Rescue](native/SamPlan.cls) runs inside SCO. Compare 53, 56 and 60 ready in the [critical case](TECHNICAL-GUIDE.md#first-two-minutes). | + |
 | Docker Container Usage | [Pinned SCO and Web Gateway images](compose.yaml) and [installation](TECHNICAL-GUIDE.md#local-installation). Open Today and follow the late delivery example to PART004. | + |
 | IPM Package Deployment | In a populated SCO instance with IPM enabled, switch to the SC namespace and run `zpm "install chronos-sco-lot-lookup 0.1.0"`. Run `zpm "list"` and check for version 0.1.0. [Verify the PART004 result](TECHNICAL-GUIDE.md#ipm-lookup-component) (93 units). | + |
+| Online Demo | [Open the read-only demo](https://vmi3831521.contaboserver.net/api/chronos-sco/v1/dashboard); select **Enter as Sam** for a one-hour session with no password, then follow the four Rescue Desk steps above. | + |
 | Implement an InterSystems Community Idea | [DPI-I-282](https://ideas.intersystems.com/ideas/DPI-I-282) inspired the [shift report](TECHNICAL-GUIDE.md#shift-report), but PDF export runs in Chronos rather than DeepSeeWeb. Not claimed. | |
 | Complete the Survey | [SCO participant questionnaire](https://forms.cloud.microsoft/r/AGuRKF5Jpn) completed on 15 December 2026 for Chronos SCO. | + |
 | Video | [Watch Sam’s Monday walkthrough on YouTube](https://www.youtube.com/watch?v=pG_jaKrhIis) (3:11). Compare three plans for 83 orders, identify the five deferred orders and see when Sam escalates a shortage. | + |
