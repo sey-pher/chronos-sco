@@ -3,7 +3,7 @@
 ## What is in the repository
 
 - `SupplierDesk/SupplierDesk.pbip` is a saved Power BI project. Its report page has a supplier bar chart that filters an order table.
-- The verified data source is the `SnapshotFile` parameter: a JSON file containing the response of the Chronos SCO endpoint `api/chronos-sco/v1/supplier-performance`, saved while signed in as the reader.
+- The offline alternative is the `SnapshotFile` parameter: a JSON file containing the response of the Chronos SCO endpoint `api/chronos-sco/v1/supplier-performance`, saved while signed in as the reader.
 - `SupplierPerformance.pq` is a separate example that queries the local service directly. It does not use `SnapshotFile`.
 
 ## Scope of the data
@@ -11,6 +11,8 @@
 Historical purchase orders for LOC-WARE-001 in the pinned CrunchCo snapshot, as of 2026-12-11. An order counts as completed when every line is fully received. It is on time when every line was received on or before the requested delivery date. Open orders past that date count as open overdue. They are not counted as completed.
 
 ## Verification
+
+Direct refresh verified on 19 December 2026: with SnapshotFile blank, Power BI Desktop retrieved the supplier KPI from the local SCO service using the temporary ScoReader credential. Refresh loaded six suppliers (1,021 of 1,250 completed orders on time, 32 open overdue). Selecting Prairie reduced the table to 114 of 199 (57.29%) and three open overdue; clearing the selection restored the six suppliers. [Repeat the direct check](../TECHNICAL-GUIDE.md#power-bi-desktop).
 
 Verified result, using `SnapshotFile` with a saved SCO JSON response:
 
@@ -23,7 +25,7 @@ The report reflects the file it was given. To see newer SCO data, save a new JSO
 
 ## Not claimed
 
-- A live, scheduled or gateway refresh against SCO.
+- DirectQuery, scheduled refresh or refresh in Power BI Service.
 - A drill-through page.
 - Any figure beyond the supplier KPI above.
 

@@ -109,7 +109,11 @@ Earlier timestamps are rejected. The last observation survives restart. To repla
 
 ### Power BI Desktop
 
-The [report project](analysis/SupplierDesk/SupplierDesk.pbip) is optional. On Linux, while signed in as the reader, save the [supplier KPI JSON](http://127.0.0.1:53181/api/chronos-sco/v1/supplier-performance) as a local file. Transfer only the JSON and the report folder to an authorized Windows PC. Open SupplierDesk.pbip in Power BI Desktop, set **SnapshotFile** to the absolute path of the saved file, then refresh. Select Prairie Crunch Snacks in the chart. The table should show 114 of 199 completed orders on time (57.29%) and three open overdue. Clear the selection to restore the six suppliers. The file is a snapshot. Keep the loopback binding and credentials private.
+1. Start the local SCO lab and confirm the loopback dashboard is reachable from the Windows PC running Power BI Desktop. Do not expose the port to the network.
+2. Open [SupplierDesk.pbip](analysis/SupplierDesk/SupplierDesk.pbip). Leave **SnapshotFile** blank and **ScoOrigin** at the local reader origin, then click **Refresh now**. Select **Basic**, enter your temporary **ScoReader** credential and click **Connect**. Use this HTTP URL only on loopback; never put the password into the report.
+3. Verify six suppliers (1,021 on time out of 1,250 completed, 32 open overdue). Click the Prairie Crunch Snacks bar: 114 of 199 (57.29%), three open overdue. Click it again to restore the six suppliers.
+
+Offline alternative: save the authenticated [supplier KPI JSON](http://127.0.0.1:53181/api/chronos-sco/v1/supplier-performance) locally, set **SnapshotFile** to its absolute path and refresh. This is a fixed snapshot, not a direct refresh.
 
 ### IPM lookup component
 
